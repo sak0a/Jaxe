@@ -3347,6 +3347,47 @@ impl Shadow {
         self.has_pending.load(Ordering::Acquire)
     }
 
+    /// No pending staging uploads to this buffer alongside a device copy.
+    pub(crate) fn clean_card(&self) -> bool {
+        !self.owned && self.card.as_ref().is_some_and(|c| !c.has_dirty.load(Ordering::Acquire))
+    }
+
+    /// Unlike an ordinary refresh, a sized root view normally copies every
+    /// byte without consulting the journal. Only redirect it when an actual
+    /// shader declaration is still live and every source page was taken
+    /// whole, with no newer title writes. A closed range alone cannot vouch
+    /// for the writer. Preserve the CPU path whenever coverage is uncertain.
+    pub(crate) fn can_forward_exact(&self, from: usize, to: usize) -> bool {
+        if from >= to
+            || from < self.start as usize
+            || to > (self.start + self.len) as usize
+            || !self.clean_card()
+            || self.watched.load(Ordering::Relaxed) != 1
+            || crate::regions::touches_owned(from, to - from)
+            || crate::finals::touches(from, to)
+        {
+            return false;
+        }
+        let Some((now, written)) = crate::watch::asked(from, to) else {
+            return false;
+        };
+        let base = self.start as usize / PAGE;
+        let first = from / PAGE;
+        {
+            let copied = self.copied.lock().unwrap_or_else(|e| e.into_inner());
+            let Some(pages) = copied.get(first - base..to.div_ceil(PAGE) - base) else {
+                return false;
+            };
+            if pages.iter().any(|&at| at == 0 || at > now)
+                || written.into_iter().any(|(p, write)| write > pages[p - first])
+            {
+                return false;
+            }
+        }
+        let pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        pending.iter().any(|r| r.0 <= from && to <= r.1 && !pending.closed(r))
+    }
+
     /// Whether [`Shadow::update`] of `[address, address + len)` would leave
     /// title bytes behind, and why: a range shaders may be writing holds a
     /// page the title wrote since the copy last took it. The answer comes

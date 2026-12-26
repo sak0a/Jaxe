@@ -5361,8 +5361,7 @@ enum Step {
     /// to date, copied whole from title memory with nothing asked of the
     /// guards: a root view read by the engine's size (`crate::rootsize`).
     /// The checks of submissions sent ahead ([`late`]) take it as a read of
-    /// title memory, as they take a `Refresh`; it is never done on the card
-    /// behind the flights ([`plan_card_order`]).
+    /// title memory unless fully forwarded by [`forward_exact`].
     Exact(std::sync::Arc<crate::shadow::Shadow>, usize, usize, Ask),
 }
 
@@ -7077,6 +7076,9 @@ enum Planned {
     ),
     /// A refresh: these ranges (address, end) from these copies after it.
     Refresh(Vec<(std::sync::Arc<crate::shadow::Shadow>, usize, usize)>),
+    /// One whole recorded (possibly clamped) root view. Recheck more
+    /// strictly than Refresh.
+    Exact(Vec<(std::sync::Arc<crate::shadow::Shadow>, usize, usize)>),
     /// A fill of upload memory ([`fill_late`]): from this copy (at this
     /// offset) into this scratch chunk (at that offset); its list in the
     /// submission and the title bytes it reads (from, to).
@@ -7210,6 +7212,45 @@ struct PlanItem {
     shadow: Option<std::sync::Arc<crate::shadow::Shadow>>,
 }
 
+/// Experiment for setter-sized root SRVs only. Keep the original writer's
+/// publication to title memory. The consumer need not wait for that publication
+/// or upload the same bytes when a complete device copy is available.
+fn forward_exact() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("JAXE_FORWARD_EXACT").as_deref() == Ok("1"))
+        && !batch_signals()
+}
+
+impl PlanItem {
+    /// Exclude other accesses anywhere in either buffer. In particular, a
+    /// neighbouring refresh must not stage bytes to our COPY_SOURCE buffer
+    /// in the same ExecuteCommandLists. Copy reads have a second range.
+    fn hits_buffer(&self, (start, len): (u64, u64)) -> bool {
+        let (lo, hi) = (start as usize, start.saturating_add(len) as usize);
+        (self.from < hi && lo < self.to)
+            || (self.kind == 0
+                && self.src < hi
+                && lo < self.src.saturating_add(self.to - self.from))
+    }
+}
+
+#[test]
+fn exact_excludes_both_ends_of_other_copies() {
+    let item = PlanItem {
+        list: 0,
+        at: 0,
+        kind: 0,
+        from: 100,
+        to: 120,
+        src: 200,
+        shadow: None,
+    };
+    assert!(item.hits_buffer((119, 1)));
+    assert!(item.hits_buffer((219, 1)));
+    assert!(!item.hits_buffer((120, 80)));
+    assert!(!item.hits_buffer((220, 10)));
+}
+
 /// Whether the submission's plan takes `step` to the card.
 fn planned(step: &Step) -> bool {
     PLANNED.with(|p| {
@@ -7225,8 +7266,9 @@ fn planned(step: &Step) -> bool {
 /// asking ([`recheck_plan`]), and the waits that made (microseconds); card
 /// copies of a title buffer copy's bytes into other copies over its
 /// destination; refreshes so followed of copies not in the card's memory.
-static CARD_ORDER: [std::sync::atomic::AtomicU64; 10] =
-    [const { std::sync::atomic::AtomicU64::new(0) }; 10];
+/// Finally, conflicting exact reads considered, forwarded and forwarded bytes.
+static CARD_ORDER: [std::sync::atomic::AtomicU64; 13] =
+    [const { std::sync::atomic::AtomicU64::new(0) }; 13];
 
 /// Since the last frame-rate line, [`recheck_plan`]: steps taken off the
 /// plan by kind (a title buffer copy, a refresh, a fill) and why their
@@ -7259,10 +7301,20 @@ fn plan_card_order(runs: &[&HostList]) {
         written.clear();
         by_copy.clear();
         owners.clear();
+        let mut labels = Vec::new();
         {
             let line = line();
             if line.written.is_empty() {
                 return;
+            }
+            // Bottom-of-pipe writes are deliberately absent from by_copy.
+            // A new shortcut must not bypass one that could change the view.
+            if card && forward_exact() {
+                labels.extend(line.in_hand.iter().map(|&(at, _, n)| (at, at.saturating_add(n))));
+                labels.extend(line.line.iter().filter_map(|item| match item {
+                    Late::Write(at, _, n, _) => Some((*at, at.saturating_add(*n))),
+                    _ => None,
+                }));
             }
             for item in &line.line {
                 if let Late::Run(flight) = item {
@@ -7426,6 +7478,31 @@ fn plan_card_order(runs: &[&HostList]) {
                                 }
                             }
                         }
+                        // A separate staging buffer would keep stale bytes for
+                        // later comparisons. Require one destination backing and
+                        // an execute boundary before the root view is read.
+                        3 if card && t.shadow.is_some() && forward_exact() => {
+                            let Some(dest) = &t.shadow else { continue };
+                            let (a, b) = (t.from, t.to);
+                            let mine = key(dest);
+                            if a >= b || !touches_other(written, by_copy, mine, a, b) {
+                                continue;
+                            }
+                            CARD_ORDER[10].fetch_add(1, Ordering::Relaxed);
+                            let Some(owner) = one_owner(a, b) else { continue };
+                            let Some(source) = owners.get(&owner) else { continue };
+                            if owner == 0 || !by_copy.iter().any(|&(o, lo, hi)| o == owner && lo <= a && b <= hi)
+                                || labels.iter().any(|&(lo, hi)| lo < b && a < hi)
+                                || !usable(source, a, b - a) || !usable(dest, a, b - a)
+                                || !source.clean_card() || dest.carded() || dest.only_held() || dest.writes_pending()
+                                || items.iter().enumerate().any(|(m, u)| m != n
+                                    && (u.hits_buffer(source.span()) || u.hits_buffer(dest.span())))
+                                || !take(reads, writes, &[owner], mine)
+                            {
+                                continue;
+                            }
+                            plan.insert(t.at, Planned::Exact(vec![(source.clone(), a, b)]));
+                        }
                         2 if refresh_late() && card => {
                             let Some(copy) = &t.shadow else { continue };
                             let (from, to) = (t.from, t.to);
@@ -7518,6 +7595,10 @@ fn recheck_plan() -> bool {
             Planned::Refresh(pieces) => !pieces
                 .iter()
                 .fold(false, |any, (w, a, b)| stale(w, *a, b - a, 1) || any),
+            Planned::Exact(pieces) => matches!(
+                pieces.as_slice(),
+                [(source, from, to)] if source.can_forward_exact(*from, *to)
+            ),
             Planned::Wait(..) => true,
         });
         let dropped = before - p.len();
@@ -7756,17 +7837,29 @@ fn blocked_by_steps<'a>(
                     }
                 }
             }
-            // A refresh of exactly a range reads title memory as a refresh does.
+            // An exact refresh needs the entire range or the original wait.
             Step::Exact(shadow, address, len, _) => {
                 if read_stat.is_none() {
                     let (from, to) = (*address, *address + *len);
                     let copy = std::sync::Arc::as_ptr(shadow) as usize;
-                    if touches_other(written, by_copy, copy, from, to) {
+                    if touches_other(written, by_copy, copy, from, to) && !planned(step) {
                         read_stat = Some(Some(17));
                     }
                 }
             }
             Step::Run(_) => return Some((WHY_RUN, None)),
+            // A later write can be declared without a preceding refresh.
+            // Its CPU snapshot must not race the device copy. Closed ranges
+            // name the other shadow until the consumer flight retires.
+            Step::GpuWrite(shadow, address, len)
+                if read_stat.is_none() && forward_exact() && !shadow.carded()
+                    && !shadow.only_held() && shadow.writes_pending() =>
+            {
+                let copy = std::sync::Arc::as_ptr(shadow) as usize;
+                if touches_other(written, by_copy, copy, *address, *address + *len) {
+                    read_stat = Some(None);
+                }
+            }
             Step::GpuWrite(..) | Step::Host(_) => {}
         }
     }
@@ -8575,6 +8668,14 @@ fn late_line(frames: f64) {
             c[6] as f64 / frames,
             c[7] as f64 / 1e3 / frames,
         );
+        if forward_exact() {
+            tracing::debug!(
+                considered = c[10],
+                forwarded = c[11],
+                bytes = c[12],
+                "exact root views forwarded since the last frame-rate line"
+            );
+        }
         let r: Vec<f64> = RECHECK
             .iter()
             .map(|r| r.swap(0, Ordering::Relaxed) as f64 / frames)
@@ -13578,7 +13679,7 @@ impl Host {
                                 add_span(source, *src, *src + *len);
                             }
                         }
-                        Planned::Refresh(pieces) => {
+                        Planned::Refresh(pieces) | Planned::Exact(pieces) => {
                             for (shadow, a, b) in pieces {
                                 if !shadow.unwatched() {
                                     add_span(shadow, *a, *b);
@@ -16963,7 +17064,8 @@ impl HostList {
                     drop(read);
                     len
                 }
-                Step::Refresh(shadow, address, len, ask) => {
+                Step::Refresh(shadow, address, len, ask)
+                | Step::Exact(shadow, address, len, ask) => {
                     #[cfg(feature = "diagnostics")]
                     {
                         add(C::Refreshes, 1);
@@ -16975,7 +17077,7 @@ impl HostList {
                     // refresh leaves them as they are), until this flight
                     // lands.
                     if !planned.is_empty()
-                        && let Some(Planned::Refresh(pieces)) =
+                        && let Some(Planned::Refresh(pieces) | Planned::Exact(pieces)) =
                             planned.get(&(step as *const Step as usize))
                     {
                         for (source, a, b) in pieces {
@@ -17000,6 +17102,10 @@ impl HostList {
                                         len: (b - a) as u64,
                                     })
                                 });
+                                if matches!(step, Step::Exact(..)) {
+                                    CARD_ORDER[11].fetch_add(1, Ordering::Relaxed);
+                                    CARD_ORDER[12].fetch_add((b - a) as u64, Ordering::Relaxed);
+                                }
                                 CARD_ORDER[4].fetch_add((b - a) as u64, Ordering::Relaxed);
                             }
                         }
@@ -17008,16 +17114,11 @@ impl HostList {
                             CARD_ORDER[9].fetch_add(1, Ordering::Relaxed);
                         }
                     }
-                    batch.add(shadow, *address, *len, *ask);
-                    continue;
-                }
-                Step::Exact(shadow, address, len, ask) => {
-                    #[cfg(feature = "diagnostics")]
-                    {
-                        add(C::Refreshes, 1);
-                        add(C::RefreshBytes, *len as u64);
+                    if matches!(step, Step::Exact(..)) {
+                        batch.add_exact(shadow, *address, *len, *ask);
+                    } else {
+                        batch.add(shadow, *address, *len, *ask);
                     }
-                    batch.add_exact(shadow, *address, *len, *ask);
                     continue;
                 }
                 Step::Run(work) | Step::Host(work) | Step::HostRead(_, _, work) => {
