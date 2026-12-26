@@ -24,7 +24,9 @@ use super::linked::{self, FLARE, SHARPENING, one_of, plain, same};
 use super::sync;
 
 /// Settings of the launcher that `launcher-wrote.ini` notes as they were when it was written.
-const PICKS: [&str; 20] = [
+const PICKS: [&str; 22] = [
+    "Console",
+    "Profile",
     "UpscaleQuality",
     "FsrVersion",
     "Upscaler",
@@ -116,6 +118,11 @@ pub fn resolve(
     let mut game: Pairs = wanted.iter().map(|(k, v)| (k, plain(v))).collect();
     let mut write = vec![];
     let mut reflection_changed = false;
+    let same_preset = ["Console", "Profile"].iter().all(|key| {
+        wrote
+            .get(&format!("pick_{key}"))
+            .is_none_or(|value| settings.is(key, value))
+    });
     let pro = settings.is("Console", "PS5 Pro") && !rules.old_engine;
     let keys: Vec<String> = game.iter().map(|(k, _)| k.to_owned()).collect();
 
@@ -160,6 +167,22 @@ pub fn resolve(
         }
 
         let mut take = was.is_some() && changed && same(game.get(k), was);
+        // These F10 settings have no corresponding Detail control.
+        if let Some(value) = some.filter(|_| take && !rules.tune && same_preset)
+            && match k {
+                "tex_lod_scale_global" => one_of(
+                    value,
+                    &["default", "0.25", "0.5", "0.75", "1", "1.5", "2", "4"],
+                ),
+                "local_shadow_quality" => {
+                    one_of(value, &["default", "low", "medium", "high", "ultra"])
+                }
+                _ => false,
+            }
+        {
+            game.set(k, value);
+            continue;
+        }
         let layer = one_of(k, &["full_size_glass", "full_size_water"]);
         // Memory management can change what the profile means between two starts.
         let full = |v: Option<&str>| v.is_some_and(|v| one_of(v, &["full", "1 level down"]));
@@ -285,7 +308,13 @@ fn replace(text: &str, key: &str, new: &str) -> String {
 
 /// `launcher-wrote.ini` after a write. For the settings in `unsaved` it stays as it was `before`, so that the next look
 /// at the game's file finds F10's changes again.
-fn note(game: &Pairs, settings: &Settings, before: &Pairs, unsaved: &[&str]) -> String {
+fn note(
+    game: &Pairs,
+    preset: &Pairs,
+    settings: &Settings,
+    before: &Pairs,
+    unsaved: &[&str],
+) -> String {
     let mut lines = vec![];
     let pick = |key: &str| format!("pick_{key}={}", settings.get(key));
     if game.contains(FLARES) {
@@ -296,7 +325,16 @@ fn note(game: &Pairs, settings: &Settings, before: &Pairs, unsaved: &[&str]) -> 
             lines.extend(before.get(key).map(|value| format!("{key}={value}")));
         }
     }
-    lines.extend(game.iter().map(|(k, v)| format!("{k}={v}")));
+    // Keep the preset in the stamp so the same F10 edit survives subsequent starts.
+    lines.extend(game.iter().map(|(k, value)| {
+        let v = match k {
+            "tex_lod_scale_global" | "local_shadow_quality" => {
+                preset.get(k).map(plain).unwrap_or(value)
+            }
+            _ => value,
+        };
+        format!("{k}={v}")
+    }));
     lines.extend(PICKS.map(pick));
     for name in unsaved.iter().flat_map(|key| sync::noted_as(key)) {
         lines.retain(|line| line.split_once('=').is_none_or(|(n, _)| n != name));
@@ -361,9 +399,10 @@ impl Files {
         if save && super::save(ctx, &resolved.taken).is_err() {
             unsaved.extend(resolved.taken.iter().map(|(key, _)| key.as_str()));
         }
+        let stamp = note(&resolved.game, game, settings, &wrote, &unsaved);
         *game = resolved.game;
         write(&self.settings(), &resolved.text)?;
-        write(&self.wrote(), &note(game, settings, &wrote, &unsaved))?;
+        write(&self.wrote(), &stamp)?;
         Ok(())
     }
 

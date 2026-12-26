@@ -6,7 +6,9 @@ use super::*;
 use crate::start::game_settings::{self, Files, Rules};
 use crate::start::sync;
 
-const DETAILS: [(&str, &[&str]); 14] = [
+const DETAILS: [(&str, &[&str]); 16] = [
+    ("tex_lod_scale_global", &["default", "0.5", "1.5", "4", "3"]),
+    ("local_shadow_quality", &["default", "low", "ultra", "odd"]),
     (
         "reflection_quality",
         &["default", "low", "medium", "high", "ultra", "Ultra"],
@@ -132,6 +134,12 @@ fn left(dice: &mut Dice) -> Left {
         if dice.chance(30) {
             settings.set(key, value);
         }
+    }
+    if dice.chance(25) {
+        wrote.push("pick_Console=Series S".to_owned());
+    }
+    if dice.chance(25) {
+        wrote.push("pick_Profile=Low".to_owned());
     }
     for line in [
         "; a note",
