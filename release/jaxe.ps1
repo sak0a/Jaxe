@@ -6151,7 +6151,7 @@ function Invoke-ShaderUpdate([switch]$Rollback, [string]$Folder) {
     Assert-LauncherIdle
     $engine = Join-Path $Root 'bin\jaxe.exe'
     if ($Rollback) {
-        $reply = & $engine rollback-shaders 2>&1
+        $command = @('rollback-shaders')
     } else {
         if (!$Folder) {
             $page = Get-LauncherReleasePage 1
@@ -6195,9 +6195,17 @@ function Invoke-ShaderUpdate([switch]$Rollback, [string]$Folder) {
                 }
             }
         }
-        $reply = & $engine install-shaders $Folder 2>&1
+        $command = @('install-shaders', $Folder)
     }
-    if ($LASTEXITCODE) { throw ($reply -join [Environment]::NewLine) }
+    # Windows PowerShell 5.1 turns native stderr (including startup info) into errors under Stop.
+    if (![IO.File]::Exists($engine)) { throw "Missing shader tool: $engine" }
+    $previous = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $global:LASTEXITCODE = -1
+        $reply = & $engine @command 2>&1
+        if ($global:LASTEXITCODE -ne 0) { throw ($reply -join [Environment]::NewLine) }
+    } finally { $ErrorActionPreference = $previous }
     Show-Msg ($reply | Select-Object -Last 1) | Out-Null
 }
 

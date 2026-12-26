@@ -41,6 +41,10 @@ try {
     $env:JAXE_LAUNCHER_DIR = $Root
     $env:JAXE_DATA_DIR = "$Root\data"
     $env:JAXE_CACHE_DIR = "$Root\cache"
+    $rejected = $false
+    try { Invoke-ShaderUpdate -Folder "$Root\missing-pack" }
+    catch { $rejected = $true }
+    if (!$rejected) { throw 'Engine failure was ignored' }
     Invoke-ShaderUpdate -Folder $source
     Assert-Selection '^[0-9a-f]{64}$'
     Invoke-ShaderUpdate -Rollback
