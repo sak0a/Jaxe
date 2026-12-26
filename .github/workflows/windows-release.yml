@@ -1,0 +1,75 @@
+name: BUNT Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Windows version (YYYY.MM.DD.N)
+        type: string
+        required: true
+      mode:
+        description: Check inputs, build locally on the runner, or create a release draft
+        type: choice
+        options:
+          - build
+          - check
+          - draft
+        default: build
+
+permissions: {}
+
+concurrency:
+  group: bunt-windows-release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    if: github.repository == 'sak0a/BUNT' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      # Access to the private runtime draft requires push access, even on dry runs.
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+      CARGO_BUILD_JOBS: "4"
+      GH_PROMPT_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate version and fetch pinned BUNT runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B tools/bunt_release.py prepare "$env:VERSION"
+      - name: Check packaging and classic update handling
+        run: |
+          python -B tools/test_build_windows.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/test_release_zip.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/test_launcher_releases.ps1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: inputs.mode != 'check'
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Install pinned tools
+        if: inputs.mode != 'check'
+        run: |
+          npm install --global pnpm@10.33.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup show active-toolchain
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo --version
+      - name: Build both launchers, engine and package
+        if: inputs.mode != 'check'
+        run: python -B tools/build_windows.py --version "$env:VERSION"
+      - name: Verify the release files locally
+        if: inputs.mode == 'build'
+        run: python -B tools/bunt_release.py stage "$env:VERSION"
+      - name: Verify, create draft and compare GitHub digests
+        if: inputs.mode == 'draft'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B tools/bunt_release.py draft "$env:VERSION" --commit "$env:GITHUB_SHA"

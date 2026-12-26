@@ -12,7 +12,7 @@ import subprocess
 import time
 from urllib.parse import quote, urlsplit
 
-REPO = "JaxeMaster/Jaxe"
+REPO = "sak0a/BUNT"
 SITE = "https://www.virustotal.com"
 API = SITE + "/api/v3"
 SUMS = "SHA256SUMS.txt"

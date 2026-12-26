@@ -224,7 +224,7 @@ The open [checks on Windows](#checks-on-windows) still apply. Keep the classic w
 
 ## Moving over
 
-In BUNT, [the Windows build](../README.md#bunt-windows-build) packages `jaxe-launcher.exe` beside the exported script and both CMD starters. The package check requires all four files. The updater still reads the upstream Jaxe release feed.
+In BUNT, [the Windows build](../README.md#bunt-windows-build) packages `jaxe-launcher.exe` beside the exported script and both CMD starters. The package check requires all four files. Both launchers use the BUNT release feed. The same repository supplies the version list, shader packs, multiplayer files and optional RX 6000 engine. BUNT ships without a built-in report relay.
 
 - **Nothing is converted.** Settings, saved setups, keys, controller, saves, mods, add-ons, caches and the window's place
   stay in the files `jaxe.ps1` uses, and both launchers read them alike. For `jaxe.ini` this was compared with files made

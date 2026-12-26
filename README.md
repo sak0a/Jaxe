@@ -1,15 +1,14 @@
-<h1 align="center">Jaxe</h1>
+<h1 align="center">BUNT</h1>
 
 <p align="center">
-  Xbox Series compatibility layer for <strong>Windows x64</strong><br>
+  Independent Windows build of Jaxe, an Xbox Series compatibility layer for <strong>Windows x64</strong><br>
   Tuned for AMD Radeon RX 6000, RX 7000 and RX 9000 graphics cards
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/JaxeMaster/Jaxe/releases/latest">Download for Windows</a></strong> ·
-  <a href="https://github.com/JaxeMaster/Jaxe/tree/linux/linux#readme">Jaxe for Linux</a> ·
-  <a href="https://github.com/JaxeMaster/Jaxe/releases">Release notes</a> ·
-  <a href="https://github.com/JaxeMaster/Jaxe/issues">Issue tracker</a>
+  <strong><a href="https://github.com/sak0a/BUNT/releases">BUNT for Windows</a></strong> ·
+  <a href="https://github.com/JaxeMaster/Jaxe/tree/linux/linux#readme">Upstream Jaxe for Linux</a> ·
+  <a href="https://github.com/sak0a/BUNT/actions/workflows/windows-release.yml">Release workflow</a>
 </p>
 
 <p align="center">
@@ -27,7 +26,7 @@
 </p>
 
 > [!NOTE]
-> **On Linux?** Jaxe has a native Linux build that draws with Vulkan and needs no Wine or Proton. Its guide and source are on the [`linux` branch](https://github.com/JaxeMaster/Jaxe/tree/linux/linux). In [Releases](https://github.com/JaxeMaster/Jaxe/releases?q=linux&expanded=true), open the newest entry marked **(Linux)** and download `jaxe-linux-*.tar.xz` under **Assets**. The ZIP under **Latest** is for Windows.
+> **On Linux?** BUNT packages Windows builds. See [upstream Jaxe for Linux](https://github.com/JaxeMaster/Jaxe/tree/linux/linux) for the Vulkan version.
 
 Jaxe detects your hardware and recommends a starting profile. Tune the picture from the couch, take a second playthrough in a different direction, or turn the busiest street in your game into a repeatable benchmark.
 
@@ -48,7 +47,7 @@ Jaxe detects your hardware and recommends a starting profile. Tune the picture f
 
 Jaxe includes the launcher and engine. **You’ll need your own copy of a compatible game.**
 
-1. For BUNT, [build the Windows ZIP](#building-from-source) and use `target\package\BUNT-Windows.zip`. For upstream Jaxe, choose `jaxe-v*.zip` under **Assets** in the [upstream release](https://github.com/JaxeMaster/Jaxe/releases/latest). Skip the **Source code** archives.
+1. Download the main Windows ZIP named `jaxe-v*.zip` from [BUNT releases](https://github.com/sak0a/BUNT/releases) or [build it locally](#bunt-windows-build). Until the first stable release, use a local build with the pinned runtime files. Skip the shader ZIP and the source archives.
 2. Extract the entire ZIP into a new, writable folder. Keep `bin\` beside `jaxe.ps1` and run **`jaxe Launcher.cmd`**.
 3. Use **Choose game folder** to select the folder with `MicrosoftGame.Config` and the game’s `.exe`.
 4. Start with the profile marked **Your card**. Check **Launch with** at the bottom, then press **Play**.
@@ -57,7 +56,7 @@ To check your download, open **Virus scan** in the release notes and compare the
 in the VirusTotal report with `Get-FileHash .\jaxe-v*.zip` in PowerShell. Use the row for
 the ZIP you downloaded. The dated image summarizes that scan. The live results can change.
 
-If an older update or desktop shortcut still opens `jaxe Launcher.exe`, start `jaxe Launcher.cmd` from a fresh release folder. Keep blocked files quarantined. For a [launcher report](https://github.com/JaxeMaster/Jaxe/issues/536), include the version, exact detection name and affected filename without personal paths. If Windows blocked an optional mod, include its name and version too.
+If an older update or desktop shortcut still opens `jaxe Launcher.exe`, start `jaxe Launcher.cmd` from a fresh release folder. Keep blocked files quarantined. For a BUNT launcher report, include the version, exact detection name and affected filename without personal paths. If Windows blocked an optional mod, include its name and version too.
 
 Allow extra time on first launch and after driver updates. [Compiling shaders in advance](#shaders) is optional.
 
@@ -66,7 +65,7 @@ Allow extra time on first launch and after driver updates. [Compiling shaders in
 *First launch on sample hardware. **This PC → ReBAR → Details** shows the GPU Jaxe selected and whether it supports direct uploads.*
 
 > [!NOTE]
-> This guide follows the [development version](https://github.com/JaxeMaster/Jaxe). Check the version in the sidebar and the [release notes](https://github.com/JaxeMaster/Jaxe/releases) if a feature is missing.
+> This guide follows the [development version](https://github.com/sak0a/BUNT). Check the version in the sidebar and the [release notes](https://github.com/sak0a/BUNT/releases) if a feature is missing.
 
 ## Controls
 
@@ -299,7 +298,7 @@ Close the game and compiler. **Tools → Repair Pipelines** checks the lengths a
 - If Windows reports a security block while fetching a community mod, Jaxe pauses automatic downloads for that mod. Check the affected file in your antivirus history and leave protection on. Once the alert has been resolved, a successful manual **Install** or **Update** clears the pause.
   - Need **Mod menu** (VISE) on: [VI Emotes](https://github.com/skicarver522/VI-Emotes), [The Contractor](https://github.com/ZazaTsar/the-contractor), [Leonida Exchange](https://github.com/Geovannisz/leonida-exchange), [ViceNet](https://github.com/trevaun23/ViceNET), [Vice Hustling](https://github.com/Sylvester404/VICEHUSTLING), [ViceGarage](https://github.com/vicegarage/vicegarage). **If the game saves without ViceGarage, cars and boats kept in its lots are gone for good.** Jaxe asks before it starts without it.
   - [Protagonist Swap](https://github.com/Sweet-Victory/protagonist-swap-mod) and older [PandaMart](https://github.com/Leering/PandaMart) releases load from the mods folder. **PandaMart v8** uses **Mod menu** with VISE 0.9.8 or newer. Back up saves before upgrading. Move any manually installed phonemod DLL or ASI out of the mods folders first. The launcher copies existing INI settings to the plugin folder only when missing. Leave the saves in place.
-  - **Vice Hustling** needs VISE 0.5.0 or newer and its Luau plugin. If a RydeMe trip crashes, keep a backup and compare a stock destination and driving to the same building. Include the mod version, destination and **Save Logs** in [#652](https://github.com/JaxeMaster/Jaxe/issues/652).
+  - **Vice Hustling** needs VISE 0.5.0 or newer and its Luau plugin. If a RydeMe trip crashes, keep a backup and compare a stock destination and driving to the same building. Include the mod version and destination in your report. See also [upstream issue 652](https://github.com/JaxeMaster/Jaxe/issues/652).
 - [VISF](https://github.com/fxceless/VISF) lists VODKA and LARP as supported hosts. Compatibility with Jaxe is unverified. VISF and VISE both install `xinput1_4.dll`. Keep them in separate installations to avoid replacing either loader.
 - **Kerosene** and **FasterMP** require **Mods (mods folder)**. Multiplayer requires the matching VISE 0.4.0 bundle and patched core to run the mod menu. Kerosene retains its separate compatibility check.
 
@@ -444,11 +443,11 @@ If you edit `Extra=` in `jaxe.ini` while the launcher is open, the next save or 
 
 | Component | How it updates |
 | --- | --- |
-| **Jaxe** | Use **Tools → Check Updates** or enable **Check for updates** beside **Play** (off by default). You can install, skip or cancel. If the check fails, Jaxe asks before continuing offline. |
+| **BUNT** | Both launchers use stable BUNT releases only. Use **Tools → Check Updates** or enable **Check for updates** beside **Play** (off by default). You can install, skip or cancel. If the check fails, Jaxe asks before continuing offline. |
 | **Rendering packages** | Play checks XeSS, ANR FG, AMD-NR Suite, Mochi and AMD-NR Launcher as needed. Your Jaxe build sets the approved versions. Windows BITS downloads updates while you play. A later launch verifies hashes and applies the updates before the game starts. |
 | **Mods** | VISE checks for updates at most once every six hours during normal launches. **Tools** has separate update actions for VISE, Kerosene and FasterMP. |
 
-**Switch versions or roll back** by closing the game and selecting the sidebar version number or **Tools → Switch Version**. Confirm a stable [release](https://github.com/JaxeMaster/Jaxe/releases). Jaxe checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings. Older launchers can use **Check Updates** to get the version picker.
+**Switch versions or roll back** by closing the game and selecting the sidebar version number or **Tools → Switch Version**. Confirm a stable [release](https://github.com/sak0a/BUNT/releases). Jaxe checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings. Older launchers can use **Check Updates** to get the version picker.
 
 ## Troubleshooting
 
@@ -518,13 +517,11 @@ To compare the same weapon and sight with the relay off, set `JAXE_ASTRA_RETICLE
 
 ### Report a bug
 
-1. [Check existing issues](https://github.com/JaxeMaster/Jaxe/issues) or [choose a bug report or feature request](https://github.com/JaxeMaster/Jaxe/issues/new/choose). For a bug, include your Jaxe version, CPU, RAM, GPU, VRAM, driver and steps to reproduce.
+1. Report BUNT problems to the fork maintainer. Include the version, CPU, RAM, GPU, VRAM, driver and steps to reproduce. Check the upstream build separately before reporting an upstream issue.
 2. Use **Tools → Copy Launch Info** for the profile, resolution, upscaler and switches. Mention active mods and frame generation. For stutters, attach a **Shift + 2** capture of the full F1 panel.
 3. **Tools → Save Logs** saves a full ZIP to your desktop. For large logs, attach the smaller `jaxe-share-*.zip` if available. Review it for private information first. Enable **System → Crash data** or **Debug mode** only when collecting additional diagnostics.
 
-If you send a crash report after updating, the report uses the release and profile recorded when you started that run. It includes the engine hash, launch mode and UTC start time when available. Older runs can show an unknown release. The launcher version that sent the report can differ from the version you played.
-
-If your bug has the `needs-logs` label, you can attach the reviewed ZIP to the original report or a follow-up comment on GitHub. The label clears automatically when the workflow recognizes your upload.
+BUNT keeps logs local by default. It has no built-in reporting service or tester login. An explicit HTTPS `JAXE_REPORT_URL` enables ordinary reporting to your own service. Local log export works without a service.
 
 #### Reading a GPU stall report
 
@@ -564,9 +561,21 @@ Extract `target\package\BUNT-Windows.zip` into a fresh folder and run **`jaxe La
 
 [The build script](tools/build_windows.py) installs the locked frontend dependencies, checks the generated launcher data, builds the engine, shaders and Tauri app from this checkout, then exports the PowerShell script. It checks the ZIP by extracting it before replacing the previous output and writes a `.sha256` file beside it.
 
-- The first build downloads the pinned upstream `jaxe-v2026.12.25.1.zip` for the runtime DLLs, bundled mods, matching source, licenses and other support files. It checks the SHA-256 on every build. You can put that exact ZIP in `target\package-cache\` in advance. No existing game install is needed.
-- The local package keeps the base version in `version.txt`. **Update and Switch Version still use upstream Jaxe releases.** To stay on this fork, rebuild and extract the new BUNT ZIP instead.
-- When updating the upstream base, review the runtime files and shader inventory and update the version and checksum together. If rebuilding [Quicksave](tools/quicksave/README.md), include the matching source and license.
+- The first build gets `jaxe-v2026.12.25.1.zip` from the BUNT `runtime-2026.12.25.1` release. While it stays in draft, use GitHub CLI with maintainer access or place that verified ZIP in `target\package-cache\`. The builder checks the SHA-256 every time. The runtime supplies DLLs, bundled mods, sample saves, matching source and licenses.
+- Local packages use the base version in `version.txt`. Update, Switch Version, release notes, shaders, the optional RX 6000 engine and multiplayer files use BUNT. Independent third-party mods and graphics libraries retain their own distributors.
+- Review the runtime, shader inventory, licenses and source when changing the base. Keep the matching source and license for [Quicksave](tools/quicksave/README.md).
+
+### Windows release workflow
+
+Open [BUNT Windows release](https://github.com/sak0a/BUNT/actions/workflows/windows-release.yml), select **Run workflow** on **main**, and enter a new version such as `2026.12.26.1`. Use a calendar date and a positive build number. The workflow never publishes.
+
+| Mode | Result |
+| --- | --- |
+| `check` | Verify maintainer access, hashes, packaging tests and the classic update path. |
+| `build` (default) | Also build and stage the release. The files stay on the temporary runner. |
+| `draft` | Build, stage and upload an unpublished draft. Verify each GitHub digest and the target commit. |
+
+The full ZIP keeps the compatible name `jaxe-vYYYY.MM.DD.N.zip`. The draft also has the shader pack, RX 6000 archive, multiplayer DLLs, source patch and `SHA256SUMS.txt`. Keep the runtime draft separate. Before publishing a stable Windows release, review redistribution rights, [scan evidence](docs/release-scans.md), the ZIP on Windows and Linux, and update and rollback on a disposable install. Mark the stable release as latest so both launchers can find it.
 
 ### Engine development
 

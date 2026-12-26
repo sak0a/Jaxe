@@ -16,7 +16,7 @@ same for everybody you give it to. *New theme* takes the one you picked.
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/JaxeMaster/Jaxe/main/launcher/schema/theme.schema.json",
+  "$schema": "https://raw.githubusercontent.com/sak0a/BUNT/main/launcher/schema/theme.schema.json",
   "name": "Harbour",
   "base": "Midnight",
   "colors": { "accent": "#28d7fe" },

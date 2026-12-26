@@ -1,6 +1,7 @@
 """Run with python -B tools/test_build_windows.py. No network or compilation."""
 
 import hashlib
+import json
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +10,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 import build_windows as build
+import bunt_release as release
 
 
 class WindowsPackage(unittest.TestCase):
@@ -108,6 +110,86 @@ class WindowsPackage(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "cached"):
                 build.runtime_archive(self.cache)
             get.assert_called_once()
+
+    def test_private_input_uses_only_bunt_and_is_checked(self):
+        def download(args, **kwargs):
+            self.assertEqual(args[:6], ["gh", "release", "download", build.RUNTIME_TAG, "--repo", "sak0a/BUNT"])
+            Path(args[-1]).write_bytes(b"wrong")
+
+        missing = build.HTTPError("url", 404, "private", {}, None)
+        with patch.object(build, "urlopen", side_effect=missing) as get, \
+                patch.object(build.subprocess, "run", download):
+            with self.assertRaisesRegex(ValueError, "verification"):
+                build.runtime_archive(self.cache)
+        self.assertEqual(get.call_args.args[0],
+                         f"https://github.com/sak0a/BUNT/releases/download/{build.RUNTIME_TAG}/{build.BASE_NAME}")
+        self.assertFalse((self.cache / build.BASE_NAME).exists())
+
+    def test_stage_builds_the_shader_pack_and_manifest_and_never_replaces_a_draft(self):
+        version = "2026.12.26.1"
+        self.package(version)
+        self.cache.mkdir()
+        (self.cache / "sixm.dll").write_bytes(b"bad")
+        with patch.object(release, "EXTRAS", {"sixm.dll": hashlib.sha256(b"good").hexdigest()}):
+            with self.assertRaisesRegex(ValueError, "companion"):
+                release.stage(self.root, version)
+            (self.cache / "sixm.dll").write_bytes(b"good")
+            folder = release.stage(self.root, version)
+            with self.assertRaises(FileExistsError):
+                release.stage(self.root, version)
+        with ZipFile(folder / f"jaxe-shaders-v{version}.zip") as pack:
+            self.assertEqual(pack.read("shader-replace/" + self.shader), b"MZnew")
+            self.assertEqual(len(pack.namelist()), 2)
+        sums = (folder / "SHA256SUMS.txt").read_text().splitlines()
+        self.assertEqual(len(sums), 3)
+        for line in sums:
+            sha, name = line.split("  ")
+            self.assertEqual(build.digest(folder / name), sha)
+
+    def test_release_refuses_bad_versions_and_stale_checksums(self):
+        for version in ["v2026.12.26.1", "2026.02.29.1", "2026.12.26.0", "2026.12.26.1/..", build.BASE_VERSION]:
+            with self.assertRaises(ValueError):
+                release.stage(self.root, version)
+        package = self.package("2026.12.26.1")
+        package.with_suffix(".zip.sha256").write_text("wrong")
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            release.stage(self.root, "2026.12.26.1")
+
+    def test_draft_is_pinned_unpublished_and_read_back_before_success(self):
+        version = "2026.12.26.1"
+        head = "b" * 40
+        folder = self.root / ("v" + version)
+        folder.mkdir()
+        asset = folder / "SHA256SUMS.txt"
+        asset.write_bytes(b"fixture")
+        remote = {"tagName": folder.name, "isDraft": True, "targetCommitish": head, "assets": [{
+            "name": asset.name, "size": asset.stat().st_size, "digest": "sha256:" + build.digest(asset),
+            "state": "uploaded",
+        }]}
+        with patch.object(release, "stage", return_value=folder), \
+                patch.object(release.subprocess, "check_output", side_effect=[head, b""]), \
+                patch.object(release, "gh", side_effect=["[]", "draft", json.dumps(remote)]) as cli:
+            release.draft(self.root, version, head)
+            create = cli.call_args_list[1].args
+            self.assertEqual(create[:5], ("create", folder.name, "--draft", "--target", head))
+            self.assertEqual(cli.call_args_list[2].args[:2], ("view", folder.name))
+
+        remote["isDraft"] = False
+        with patch.object(release, "stage", return_value=folder), \
+                patch.object(release.subprocess, "check_output", side_effect=[head, b""]), \
+                patch.object(release, "gh", side_effect=["[]", "draft", json.dumps(remote)]):
+            with self.assertRaisesRegex(ValueError, "draft target"):
+                release.draft(self.root, version, head)
+
+    def test_draft_refuses_an_existing_release_before_upload(self):
+        head = "b" * 40
+        folder = self.root / "v2026.12.26.1"
+        with patch.object(release, "stage", return_value=folder), \
+                patch.object(release.subprocess, "check_output", return_value=head), \
+                patch.object(release, "gh", return_value=json.dumps([{"tagName": folder.name}])) as cli:
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                release.draft(self.root, "2026.12.26.1", head)
+            cli.assert_called_once()
 
     def test_bad_download_never_becomes_cached_input(self):
         with patch.object(build, "urlopen", return_value=BytesIO(b"wrong")):

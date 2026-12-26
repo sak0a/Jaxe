@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from urllib.error import HTTPError
 from urllib.request import urlopen
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
@@ -20,7 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # Pin the same release as the upstream engine base. Never package a player install.
 BASE_VERSION = "2026.12.25.1"
 BASE_NAME = f"jaxe-v{BASE_VERSION}.zip"
-BASE_URL = f"https://github.com/JaxeMaster/Jaxe/releases/download/v{BASE_VERSION}/{BASE_NAME}"
+REPO = "sak0a/BUNT"
+RUNTIME_TAG = f"runtime-{BASE_VERSION}"
 BASE_SHA256 = "c927a39f3f7ccc87e7b894b91e12e6b50ec22fc6fa316dea65dcd2c42e51c627"
 
 
@@ -29,21 +31,42 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def runtime_archive(cache):
+def fetch_input(name, part):
+    url = f"https://github.com/{REPO}/releases/download/{RUNTIME_TAG}/{name}"
+    try:
+        with urlopen(url, timeout=120) as source, part.open("wb") as target:
+            shutil.copyfileobj(source, target)
+    except HTTPError as error:
+        if error.code != 404:
+            raise
+        # While the inputs are a draft, only maintainers can download them.
+        # gh handles authentication. Never pass credentials to the build commands.
+        try:
+            subprocess.run(["gh", "release", "download", RUNTIME_TAG, "--repo", REPO,
+                            "--pattern", name, "--output", str(part)], timeout=240, check=True)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError(f"cache {name} in target/package-cache or sign in to gh "
+                             f"with maintainer access to {REPO}") from exc
+
+
+def cached_input(cache, name, sha256):
     cache.mkdir(parents=True, exist_ok=True)
-    path = cache / BASE_NAME
+    path = cache / name
     if not path.exists():
-        print(f"Downloading {BASE_NAME} for the Windows runtime files", flush=True)
+        print(f"Downloading {name} from {REPO}", flush=True)
         with TemporaryDirectory(dir=cache) as tmp:
-            part = Path(tmp) / BASE_NAME
-            with urlopen(BASE_URL, timeout=120) as source, part.open("wb") as target:
-                shutil.copyfileobj(source, target)
-            if digest(part) != BASE_SHA256:
-                raise ValueError(f"downloaded {BASE_NAME} failed SHA-256 verification")
+            part = Path(tmp) / name
+            fetch_input(name, part)
+            if digest(part) != sha256:
+                raise ValueError(f"downloaded {name} failed SHA-256 verification")
             part.replace(path)
-    elif digest(path) != BASE_SHA256:
+    elif digest(path) != sha256:
         raise ValueError(f"invalid cached {path}, move it aside and rebuild")
     return path
+
+
+def runtime_archive(cache):
+    return cached_input(cache, BASE_NAME, BASE_SHA256)
 
 
 def build_programs(root):

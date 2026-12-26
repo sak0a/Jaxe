@@ -5,12 +5,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        [Check existing reports](https://github.com/JaxeMaster/Jaxe/issues) first.
+        [Check existing reports](https://github.com/sak0a/BUNT/issues) first.
         Give the title a symptom and a trigger, for example **Reflections reset to High after restarting the launcher**.
   - type: input
     id: version
     attributes:
-      label: Jaxe version
+      label: BUNT version
       description: Include the engine build and last working version if known.
     validations:
       required: true

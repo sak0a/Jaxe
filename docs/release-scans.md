@@ -71,9 +71,9 @@ For a new verified draft, upload the missing files once and set the reviewed not
 $extra = @(Join-Path $out 'SHA256SUMS.txt')
 $png = Join-Path $out "jaxe-scan-$tag.png"
 if (Test-Path -LiteralPath $png) { $extra += $png }
-gh release upload $tag @extra -R JaxeMaster/Jaxe
+gh release upload $tag @extra -R sak0a/BUNT
 if ($LASTEXITCODE) { throw 'Inspect draft assets before retrying' }
-gh release edit $tag -R JaxeMaster/Jaxe --draft --notes-file (Join-Path $out 'notes.md')
+gh release edit $tag -R sak0a/BUNT --draft --notes-file (Join-Path $out 'notes.md')
 if ($LASTEXITCODE) { throw 'Inspect draft notes before retrying' }
 python -B $scan $tag $package --verify $out
 if ($LASTEXITCODE) { throw 'Resolve scan evidence mismatch' }
