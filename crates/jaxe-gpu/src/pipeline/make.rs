@@ -2375,8 +2375,17 @@ impl Queue {
 
     /// Worker `worker` has finished what it popped last (or leaves).
     fn done(&mut self, worker: usize) {
-        self.compiling.retain(|&(w, _)| w != worker);
-        self.compiling_keys = self.compiling.iter().map(|&(_, key)| key).collect();
+        // starts records only the first owner of a shader key. Retire
+        // those keys without rebuilding the other workers' lookup table.
+        self.compiling.retain(|&(owner, key)| {
+            if owner == worker {
+                self.compiling_keys.remove(&key);
+            }
+            owner != worker
+        });
+        if self.compiling.is_empty() {
+            self.compiling_keys.shrink_to_fit();
+        }
     }
 
     /// `p`'s shaders new to the driver are compiled by `worker` from now.
@@ -3694,6 +3703,39 @@ mod tests {
         assert!(q.queued.is_empty());
         assert_eq!(q.push(&p, REQUESTED), Some(true));
         assert!(matches!(q.pop(0), Some(Work::Pipeline(x)) if Arc::ptr_eq(&x, &p)));
+    }
+
+    #[test]
+    fn finishing_a_worker_unblocks_only_its_first_compiles() {
+        let shared = super::super::shader("vertex", b"shared vertex");
+        let pixel = super::super::shader("pixel", b"other pixel");
+        let mut q = Queue::new();
+        for shaders in [vec![shared.clone()], vec![shared.clone(), pixel.clone()]] {
+            let p = Arc::new(Pending::new(shaders, None));
+            assert_eq!(q.push(&p, REQUESTED), Some(true));
+        }
+        let pop = |q: &mut Queue, worker| match q.pop(worker) {
+            Some(Work::Pipeline(p)) => p,
+            _ => panic!("expected pipeline work"),
+        };
+        pop(&mut q, 0);
+        pop(&mut q, 1);
+        // A reserved worker can retry without ever owning a key.
+        q.compiling_keys.reserve(64);
+        let capacity = q.compiling_keys.capacity();
+        q.done(2);
+        assert_eq!(q.compiling_keys.capacity(), capacity);
+
+        let blocked = Arc::new(Pending::new(vec![shared], None));
+        let free = Arc::new(Pending::new(vec![pixel], None));
+        for p in [&blocked, &free] {
+            assert_eq!(q.push(p, QUEUED), Some(true));
+        }
+        // Worker 1 used both shaders, but only started the pixel shader.
+        assert!(Arc::ptr_eq(&pop(&mut q, 1), &free));
+        assert!(Arc::ptr_eq(&pop(&mut q, 0), &blocked));
+        assert!(q.compiling_keys.is_empty());
+        assert!(q.compiling.is_empty());
     }
 
     #[test]
