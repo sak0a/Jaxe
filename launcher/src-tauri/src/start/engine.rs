@@ -17,10 +17,8 @@ use crate::ui::{Done, Kind, Stop, Ui};
 /// `$Rx6000Ver`.
 const VERSION: &str = "3";
 /// `$Rx6000Urls`.
-const URLS: [&str; 2] = [
-    "https://github.com/JaxeMaster/Jaxe/releases/download/rx6000-engine-3/jaxe-rx6000-engine-3.zip",
-    "https://git.gtahub.st/MrEikka/jaxe/releases/download/rx6000-engine-3/jaxe-rx6000-engine.zip",
-];
+const URLS: [&str; 1] =
+    ["https://github.com/sak0a/BUNT/releases/latest/download/jaxe-rx6000-engine-3.zip"];
 /// `$Rx6000Sha`.
 const SHA256: &str = "2C0AABCA62C44169E2B4016985F795810D4C69D9E993C1D6DCDE1AE9C1F79C8A";
 /// The package's zip is checked, so this only stops one that unpacks without end.

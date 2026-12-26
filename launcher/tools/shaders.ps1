@@ -78,7 +78,7 @@ function Show-Msg($text, $buttons) { $script:shown = $text; if ($buttons) { 'Yes
 function Get-LauncherReleasePage {
     [pscustomobject]@{ Rows = @([pscustomobject]@{ draft = $false; prerelease = $false; assets = @([pscustomobject]@{
         name = 'jaxe-shaders-v1.0.zip'
-        browser_download_url = 'https://github.com/JaxeMaster/Jaxe/releases/download/v1/jaxe-shaders-v1.0.zip'
+        browser_download_url = 'https://github.com/sak0a/BUNT/releases/download/v1/jaxe-shaders-v1.0.zip'
         digest = "sha256:$((Get-FileHash -LiteralPath $script:zip -Algorithm SHA256).Hash)"
         size = (Get-Item -LiteralPath $script:zip).Length
     }) }) }

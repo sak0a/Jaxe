@@ -20,7 +20,7 @@
   "shaders.noCache": "There is no shader cache to reset.",
   "shaders.noReleases": "Could not load shader releases.",
   "shaders.noPack": "No compatible shader release was published. You can install a trusted local folder.",
-  "shaders.install": "Install {0} from JaxeMaster/Jaxe?",
+  "shaders.install": "Install {0} from sak0a/BUNT?",
   "shaders.packLimits": "Shader package exceeds limits.",
   "shaders.packTwice": "Duplicate shader package entry.",
   "shaders.badPack": "Invalid shader package layout.",

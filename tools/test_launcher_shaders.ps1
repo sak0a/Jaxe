@@ -51,7 +51,7 @@ try {
     [IO.Compression.ZipFile]::CreateFromDirectory($source,$zipfile,[IO.Compression.CompressionLevel]::Fastest,$true)
     $asset = [pscustomobject]@{
         name = 'jaxe-shaders-v1.2.zip'
-        browser_download_url = 'https://github.com/JaxeMaster/Jaxe/releases/download/test/jaxe-shaders-v1.2.zip'
+        browser_download_url = 'https://github.com/sak0a/BUNT/releases/download/test/jaxe-shaders-v1.2.zip'
         digest = 'sha256:' + (Get-FileHash $zipfile).Hash
         size = (Get-Item $zipfile).Length
     }

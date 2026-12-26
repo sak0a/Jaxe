@@ -23,7 +23,6 @@
   "updates.unknownVersion": "an unknown version",
   "updates.stays": "Your settings, saves, shader cache and logs stay.",
   "updates.playChoice": "Choose No to play the installed version or Cancel to stay in the launcher.",
-  "updates.onlyBackup": "Could not check for updates: GitHub did not answer and the backup server only has {0} (you have {1}). Try again later.",
   "updates.latest": "You have the latest version ({0}).",
   "updates.undone": "The last update was interrupted before it was complete. Version {0} was put back.",
   "updates.undoneHint": "To update, install the release again: Tools > Check Updates or Tools > Switch Version.",

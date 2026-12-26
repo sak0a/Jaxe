@@ -9,8 +9,8 @@ foreach ($node in $ast.FindAll({param($n)
     $n.Name -in 'Get-LauncherPackage','Get-LauncherReleases','Get-LauncherReleasePage','Install-LauncherFiles','Install-Update','Assert-LauncherIdle','Check-Update','ConvertTo-Version'
 }, $true)) { . ([scriptblock]::Create($node.Extent.Text)) }
 
-$MirrorRepo = 'JaxeMaster/Jaxe'
-$Repo = 'MrEikka/jaxe'
+$MirrorRepo = 'sak0a/BUNT'
+if (!$ast.Extent.Text.Contains("`$MirrorRepo = 'sak0a/BUNT'")) { throw 'Launcher does not use BUNT' }
 function TL($key,$fallback) { $fallback }
 function New-Release($number, $tag = "v$number") {
     $name = "jaxe-v$number.zip"
@@ -84,9 +84,9 @@ ${function:Check-Update} = [scriptblock]::Create(${function:Check-Update}.ToStri
         while ($listener.IsListening) {
             try { $c = $listener.GetContext() } catch { return }
             $served.Hits++
-            if ($served.Tag -and $c.Request.RawUrl -ceq '/JaxeMaster/Jaxe/releases/latest') {
+            if ($served.Tag -and $c.Request.RawUrl -ceq '/sak0a/BUNT/releases/latest') {
                 $c.Response.StatusCode = 302
-                $c.Response.AddHeader('Location', "https://github.com/JaxeMaster/Jaxe/releases/tag/$($served.Tag)")
+                $c.Response.AddHeader('Location', "https://github.com/sak0a/BUNT/releases/tag/$($served.Tag)")
             } else { $c.Response.StatusCode = 503 }
             $c.Response.Close()
         }
@@ -95,13 +95,10 @@ ${function:Check-Update} = [scriptblock]::Create(${function:Check-Update}.ToStri
     try {
         $Version = '2026.12.21.2'
         $state = @{ installs = 0; fallback = 0 }
-        $backup = New-Release '2026.12.18.19'
-        $backup.assets[0].browser_download_url = $backup.assets[0].browser_download_url.Replace("github.com/$MirrorRepo", "git.gtahub.st/$Repo")
         function Invoke-RestMethod($url) {
             if ($url -like 'https://api.github.com/*') { throw 'API rate limit exceeded' }
             $state.fallback++
-            if (!$backup) { throw 'Offline' }
-            $backup
+            throw 'Unexpected mirror'
         }
         function Show-Msg($text) { $state.last = $text; $reply }
         function Install-Update($r) { $state.installs++; $state.release = $r }
@@ -123,19 +120,11 @@ ${function:Check-Update} = [scriptblock]::Create(${function:Check-Update}.ToStri
             $served.Tag = $tag
             $state.last = ''
             Check-Update
-            if ($state.last -notlike 'Could not check for updates*2026.12.18.19*') { throw "An old fallback release counted as the latest. $($state.last)" }
+            if ($state.last -ne 'Could not check for updates: API rate limit exceeded' -or $state.fallback) {
+                throw 'An unavailable release must never switch repositories'
+            }
         }
-        $state.last = ''
-        if (!(Check-Update -BeforePlay) -or $state.last) { throw 'An old fallback release should not interrupt Play' }
-        $Version = '2026.12.18.19'
-        Check-Update
-        if ($state.last -ne "You have the latest version ($Version).") { throw "Matching fallback release misreported. $($state.last)" }
-        $Version = '2026.12.17.1'
-        Check-Update
-        if ($state.last -notlike 'New version 2026.12.18.19 *' -or $state.installs -ne 3) { throw 'The fallback server no longer offers a newer release' }
-        $backup = $null
-        Check-Update
-        if ($state.last -ne 'Could not check for updates: Offline') { throw "Offline check misreported. $($state.last)" }
+        if ($state.installs -ne 2) { throw 'Unexpected install' }
         if (!$served.Hits) { throw 'The release page was never asked' }
     } finally {
         $listener.Close()
@@ -273,11 +262,12 @@ try {
     if ($message -notlike '*previous version was restored*exited during startup*') { throw "Early exit recovery failed. $message" }
     Assert-Text 'bin\jaxe.exe' 'current'
     Assert-Text 'bin\shader-replace\only-new' 'new shader'
-    # The fallback server publishes a separate checksum list and can have other ZIPs first.
+    $original = $asset.browser_download_url
+    $asset.browser_download_url = $original.Replace($MirrorRepo, 'Other/Jaxe')
+    if ((Get-LauncherPackage $old) -or (Get-LauncherReleases $old)) { throw 'Accepted another repository' }
+    $asset.browser_download_url = $original
     $sum = $asset.digest.Substring(7)
     $asset.digest = $null
-    $asset.browser_download_url = "https://git.gtahub.st/$Repo/releases/download/$($old.tag_name)/$($asset.name)"
-    if (Get-LauncherReleases $old) { throw 'Fallback download appeared in the GitHub catalog' }
     # A release read from GitHub's page has only names and links: no size and no digest.
     $asset = $asset | Select-Object name, browser_download_url
     $old.assets = @($new.assets[0], $asset, @{name='SHA256SUMS.txt'; browser_download_url='https://example.invalid/SHA256SUMS.txt'})

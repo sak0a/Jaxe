@@ -53,7 +53,7 @@ function schemaFile() {
   ]);
   const schema = {
     $schema: "http://json-schema.org/draft-07/schema#",
-    $id: "https://raw.githubusercontent.com/JaxeMaster/Jaxe/main/launcher/schema/theme.schema.json",
+    $id: "https://raw.githubusercontent.com/sak0a/BUNT/main/launcher/schema/theme.schema.json",
     $comment: "Made by tools/themes.mjs from schema/theme.json. Do not edit.",
     title: "Theme for the jaxe launcher",
     type: "object",

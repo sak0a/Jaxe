@@ -47,8 +47,8 @@ const VERSIONS: &[&str] = &[
 ];
 
 const HASH: &str = "sha256:27042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad9";
-const GITHUB: &str = "https://github.com/JaxeMaster/Jaxe/releases/download";
-const BACKUP: &str = "https://git.gtahub.st/MrEikka/jaxe/releases/download";
+const GITHUB: &str = "https://github.com/sak0a/BUNT/releases/download";
+const BACKUP: &str = "https://example.invalid/Other/Jaxe/releases/download";
 
 fn asset(name: &str, url: &str) -> Value {
     json!({ "name": name, "browser_download_url": url, "size": 80_000_000, "digest": HASH })

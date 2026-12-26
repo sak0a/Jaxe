@@ -63,14 +63,7 @@ pub fn decide(
         return Ok(answer == Some(1));
     }
     if !before_play {
-        // The backup server can be releases behind, so an older version there says nothing about the newest one.
-        match mine.is_some_and(|mine| new < mine) && package.asset.is_from_backup() {
-            true => ui.say(
-                Kind::Warning,
-                vec![text!("updates.onlyBackup", number, have)],
-            ),
-            false => ui.say(Kind::Info, vec![text!("updates.latest", have)]),
-        }
+        ui.say(Kind::Info, vec![text!("updates.latest", have)]);
     }
     Ok(true)
 }
@@ -89,7 +82,7 @@ mod tests {
 
     #[test]
     fn giving_the_update_up_or_a_failed_one_does_not_start_the_game() {
-        let github = || Ok(release("2.0.0", "github.com/JaxeMaster/Jaxe"));
+        let github = || Ok(release("2.0.0", "github.com/sak0a/BUNT"));
         for stop in [Stop::Cancelled, text!("updates.failed").into()] {
             let ui = Script::answering(&[Some(0)]);
             let install = |_: &Release| Err(stop.clone());

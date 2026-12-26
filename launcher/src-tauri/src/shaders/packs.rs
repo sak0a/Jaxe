@@ -20,7 +20,7 @@ use crate::text::Text;
 use crate::transfer::plain;
 use crate::ui::{Done, Pick, Picked, Stop, Ui};
 
-const RELEASES: &str = "https://api.github.com/repos/JaxeMaster/Jaxe/releases?per_page=100&page=1";
+const RELEASES: &str = "https://api.github.com/repos/sak0a/BUNT/releases?per_page=100&page=1";
 const LARGEST_DOWNLOAD: u64 = 256 << 20;
 const LARGEST_PACK: u64 = 512 << 20;
 const LARGEST_SHADER: u64 = 64 << 20;
@@ -110,7 +110,7 @@ fn newest(releases: &Value) -> Option<Pack> {
         [
             pattern(r"(?i)^jaxe-shaders-v[0-9.]+\.zip$"),
             pattern(
-                r"(?i)^https://github\.com/JaxeMaster/Jaxe/releases/download/[a-z0-9._-]+/jaxe-shaders-v[0-9.]+\.zip$",
+                r"(?i)^https://github\.com/sak0a/BUNT/releases/download/[a-z0-9._-]+/jaxe-shaders-v[0-9.]+\.zip$",
             ),
             pattern(r"(?i)^sha256:([0-9a-f]{64})$"),
         ]
@@ -344,7 +344,7 @@ mod tests {
             json!({
                 "name": format!("jaxe-shaders-v{tag}.zip"),
                 "browser_download_url": format!(
-                    "https://github.com/JaxeMaster/Jaxe/releases/download/v{tag}/jaxe-shaders-v{tag}.zip"
+                    "https://github.com/sak0a/BUNT/releases/download/v{tag}/jaxe-shaders-v{tag}.zip"
                 ),
                 "digest": digest,
                 "size": 1000,
@@ -357,7 +357,7 @@ mod tests {
         };
         let url = |host: &str| {
             json!(format!(
-                "https://{host}/JaxeMaster/Jaxe/releases/download/v9/jaxe-shaders-v9.9.zip"
+                "https://{host}/sak0a/BUNT/releases/download/v9/jaxe-shaders-v9.9.zip"
             ))
         };
         let releases = json!([

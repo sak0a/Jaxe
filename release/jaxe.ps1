@@ -79,8 +79,7 @@ $Rx6000Ver = '3'
 $Rx6000Stamp = Join-Path $Bin 'jaxe-rx6000.ver'
 # The community server, linked from the sidebar's bottom-left corner.
 $FluxerUrl = 'https://fluxer.gg/uP0oB89g'
-$Rx6000Urls = @('https://github.com/JaxeMaster/Jaxe/releases/download/rx6000-engine-3/jaxe-rx6000-engine-3.zip',
-    'https://git.gtahub.st/MrEikka/jaxe/releases/download/rx6000-engine-3/jaxe-rx6000-engine.zip')
+$Rx6000Urls = @('https://github.com/sak0a/BUNT/releases/latest/download/jaxe-rx6000-engine-3.zip')
 $Rx6000Sha = '2C0AABCA62C44169E2B4016985F795810D4C69D9E993C1D6DCDE1AE9C1F79C8A'
 # The benchmark always runs the newest engine: 12.12.2's predates the benchmark's route script (JAXE_DRIVE_BENCH).
 # RX 6000 package wanted (Auto on RX 6000, or picked). Select-PlayEngine runs the NEWEST exe with that shader package
@@ -158,8 +157,7 @@ function Test-FlareEngine([string]$Path, [string]$key = 'lens_flare_intensity') 
     } catch { return $false }
 }
 $Ini = Join-Path $Root 'jaxe.ini'
-$Repo = 'MrEikka/jaxe'
-$MirrorRepo = 'JaxeMaster/Jaxe'  # GitHub: where updates are checked for and downloaded from
+$MirrorRepo = 'sak0a/BUNT'  # GitHub: where updates are checked for and downloaded from
 # Discord Rich Presence: the Discord application whose name Discord shows after "Playing" (from
 # https://discord.com/developers/applications). Hardcoded here once: the same ID for every user.
 $DiscordAppId = '1583664084044353639'
@@ -3115,7 +3113,7 @@ function Get-ViseInfo($deployed) {
 # while the option is on. sixm updates itself in game (F8, update now); Tools > Update Multiplayer fetches the newest.
 # jaxe ships its own FasterMP (sixm's new name) build: story mode players near each other share traffic, people and
 # police. Its sixm.dll and sixm_host.dll ride on every jaxe release; the in-game self-update is off in that build.
-$SixmRepo = 'JaxeMaster/Jaxe'
+$SixmRepo = 'sak0a/BUNT'
 $SixmDir = Join-Path $Root 'sixm'
 $SixmNeed = @('sixm_host.dll', 'sixm\sixm.dll')
 function Get-Sixm([bool]$fresh = $false) {
@@ -5953,10 +5951,7 @@ function Get-LauncherPackage($r, [switch]$Catalog) {
     if ($files.Count -ne 1 -or $files[0].name -cne $name) { return }
     $asset = $files[0]
     $path = "releases/download/$($r.tag_name)/$name"
-    # Switch Version uses the GitHub catalog. Check Updates also supports
-    # the fallback server, where Install-Update verifies SHA256SUMS.txt.
-    if ($asset.browser_download_url -cne "https://github.com/$MirrorRepo/$path" -and
-            ($Catalog -or $asset.browser_download_url -cne "https://git.gtahub.st/$Repo/$path")) { return }
+    if ($asset.browser_download_url -cne "https://github.com/$MirrorRepo/$path") { return }
     if ($Catalog -and ($asset.size -le 0 -or $asset.digest -notmatch '^sha256:[a-f0-9]{64}$')) { return }
     $asset
 }
@@ -6164,12 +6159,12 @@ function Invoke-ShaderUpdate([switch]$Rollback, [string]$Folder) {
             $packs = @($page.Rows | Where-Object { !$_.draft -and !$_.prerelease } |
                 ForEach-Object { $_.assets } | Where-Object {
                     $_.name -match '^jaxe-shaders-v[0-9.]+\.zip$' -and
-                    $_.browser_download_url -match '^https://github\.com/JaxeMaster/Jaxe/releases/download/[a-zA-Z0-9._-]+/jaxe-shaders-v[0-9.]+\.zip$' -and
+                    $_.browser_download_url -match '^https://github\.com/sak0a/BUNT/releases/download/[a-zA-Z0-9._-]+/jaxe-shaders-v[0-9.]+\.zip$' -and
                     $_.digest -match '^sha256:[0-9a-f]{64}$' -and $_.size -gt 0 -and $_.size -le 256MB
                 })
             if (!$packs) { throw 'No compatible shader release was published. You can install a trusted local folder.' }
             $asset = $packs[0]
-            if ((Show-Msg "Install $($asset.name) from JaxeMaster/Jaxe?" 'YesNo' 'Question') -ne 'Yes') { return }
+            if ((Show-Msg "Install $($asset.name) from sak0a/BUNT?" 'YesNo' 'Question') -ne 'Yes') { return }
             $staging = Join-Path $env:TEMP ('jaxe-shaders-' + [guid]::NewGuid())
             [void][IO.Directory]::CreateDirectory($staging)
             try {
@@ -6216,8 +6211,7 @@ function Install-Update($r) {
         [void][IO.Directory]::CreateDirectory($tmp)
         $zip = Join-Path $tmp $asset.name
         $out = Join-Path $tmp 'x'
-        # GitHub gives each asset a sha256 digest; git.gtahub.st (the fallback) does not, so its download went
-        # unchecked (Fluxer 12-18). There the release's SHA256SUMS.txt names the zip's hash instead.
+        # A release known only by its page redirect needs the checksum beside the ZIP.
         $sumsUrl = [string](@($r.assets | Where-Object { $_.name -eq 'SHA256SUMS.txt' }) | Select-Object -First 1).browser_download_url
         $stages = @{
             Download = TL 'release.downloadFailed' 'Package download failed.'
@@ -6292,17 +6286,20 @@ function Install-Update($r) {
 # With -BeforePlay only an explicit true allows this Play attempt to continue.
 function Check-Update([switch]$BeforePlay) {
     $r = Invoke-Background {
-        param($mirror, $repo)
+        param($mirror)
         $ErrorActionPreference = 'Stop'
         $h = @{ 'User-Agent' = 'jaxe-launcher' }
-        try { return Invoke-RestMethod "https://api.github.com/repos/$mirror/releases/latest" -Headers $h -TimeoutSec 10 } catch { Write-Verbose $_ }
+        try { return Invoke-RestMethod "https://api.github.com/repos/$mirror/releases/latest" -Headers $h -TimeoutSec 10 } catch { $apiError = $_.Exception.Message }
         # The API allows 60 requests an hour per address. The release page has no such limit, and its redirect names
         # the newest tag. Install-Update checks that download against the release's SHA256SUMS.txt.
         try {
             $q = [Net.WebRequest]::Create("https://github.com/$mirror/releases/latest")
             $q.AllowAutoRedirect = $false; $q.UserAgent = 'jaxe-launcher'; $q.Timeout = 10000
             $rs = $q.GetResponse()
-            try { $tag = ("$($rs.Headers['Location'])" -split '/')[-1] } finally { $rs.Close() }
+            try { $location = [string]$rs.Headers['Location'] } finally { $rs.Close() }
+            $prefix = "https://github.com/$mirror/releases/tag/"
+            if (!$location.StartsWith($prefix, [StringComparison]::Ordinal)) { throw 'Unexpected release location' }
+            $tag = $location.Substring($prefix.Length)
             if ($tag -match '^(?:jaxe-)?v([0-9]+(?:\.[0-9]+){1,3})\z') {
                 $assets = foreach ($name in "jaxe-v$($Matches[1]).zip", 'SHA256SUMS.txt') {
                     [pscustomobject]@{ name = $name; browser_download_url = "https://github.com/$mirror/releases/download/$tag/$name" }
@@ -6310,9 +6307,8 @@ function Check-Update([switch]$BeforePlay) {
                 return [pscustomobject]@{ tag_name = $tag; assets = @($assets) }
             }
         } catch { Write-Verbose $_ }
-        try { Invoke-RestMethod "https://git.gtahub.st/api/v1/repos/$repo/releases/latest" -Headers $h -TimeoutSec 10 }
-        catch { [pscustomobject]@{ Error = $_.Exception.Message } }
-    } @($MirrorRepo, $Repo) 32
+        [pscustomobject]@{ Error = $apiError }
+    } @($MirrorRepo) 32
     if ($script:closing) { return }
     $asset = Get-LauncherPackage $r
     $latest = if ($asset) { $asset.name -replace '^jaxe-v|\.zip$', '' }
@@ -6334,10 +6330,7 @@ function Check-Update([switch]$BeforePlay) {
         if ($answer -eq 'Yes') { Install-Update $r | Out-Null }
         if ($BeforePlay) { return ($answer -eq 'No') }
     } elseif ($BeforePlay) { return $true }
-    elseif ($new -lt $mine -and $asset.browser_download_url -like 'https://git.gtahub.st/*') {
-        # The fallback server can be releases behind, so an older version there says nothing about the newest one.
-        Show-Msg "Could not check for updates: GitHub did not answer and the backup server only has $latest (you have $Version). Try again later." 'OK' 'Warning' | Out-Null
-    } else { Show-Msg "You have the latest version ($Version)." | Out-Null }
+    else { Show-Msg "You have the latest version ($Version)." | Out-Null }
 }
 
 # A desktop shortcut with jaxe's icon, made once (deleting it is respected unless $force is set from Tools).

@@ -329,7 +329,7 @@ mod tests {
     use swap::tests::Locked;
 
     fn release(number: &str) -> Release {
-        let address = "https://github.com/JaxeMaster/Jaxe/releases/download";
+        let address = "https://github.com/sak0a/BUNT/releases/download";
         let name = format!("jaxe-v{number}.zip");
         let asset = json!({
             "name": name,

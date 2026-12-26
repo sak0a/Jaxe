@@ -18,10 +18,8 @@ use crate::text;
 use crate::text::Arg;
 
 /// On GitHub: where updates are checked for and downloaded from.
-pub const PROJECT: &str = "JaxeMaster/Jaxe";
-const GITHUB: &str = "https://github.com/JaxeMaster/Jaxe/";
-/// The same project on the server that is asked when GitHub does not answer.
-const BACKUP: &str = "https://git.gtahub.st/MrEikka/jaxe/";
+pub const PROJECT: &str = "sak0a/BUNT";
+const GITHUB: &str = "https://github.com/sak0a/BUNT/";
 const SUMS: &str = "SHA256SUMS.txt";
 /// How many releases GitHub gives at once.
 const PER_PAGE: usize = 100;
@@ -77,10 +75,6 @@ impl Asset {
         let is_hash = hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit());
         (kind.eq_ignore_ascii_case("sha256") && is_hash).then_some(hash)
     }
-
-    pub fn is_from_backup(&self) -> bool {
-        self.url.starts_with(BACKUP)
-    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -119,8 +113,7 @@ pub struct Package<'a> {
 
 impl Release {
     /// `Get-LauncherPackage`: GitHub also has engines, logs and Linux builds as releases, so the package must be named
-    /// after the tag and come from that release. `catalog`: only with what Switch Version needs, from GitHub alone;
-    /// without it, one from the backup server will do, which is checked against its `SHA256SUMS.txt`.
+    /// after the tag and come from that release. Switch Version also needs its size and digest.
     pub fn package(&self, catalog: bool) -> Option<Package<'_>> {
         if self.draft || self.prerelease {
             return None;
@@ -136,11 +129,8 @@ impl Release {
             return None;
         }
         let path = format!("releases/download/{}/{name}", self.tag_name);
-        let is_at = |project: &str| asset.url.strip_prefix(project) == Some(&path);
-        let right = match catalog {
-            true => is_at(GITHUB) && asset.size > 0 && asset.sha().is_some(),
-            false => is_at(GITHUB) || is_at(BACKUP),
-        };
+        let right = asset.url.strip_prefix(GITHUB) == Some(&path)
+            && (!catalog || (asset.size > 0 && asset.sha().is_some()));
         right.then_some(Package { number, asset })
     }
 
@@ -219,8 +209,7 @@ pub fn listed(releases: Vec<Release>) -> Vec<Listed> {
 pub struct Servers {
     api: String,
     github: String,
-    backup: String,
-    /// For one answer, to its last byte. Three of them are asked for the newest release at most, so that ends within the
+    /// For one answer, to its last byte. Two of them are asked for the newest release at most, so that ends within the
     /// 32 seconds the PowerShell launcher gives it.
     limit: Duration,
 }
@@ -230,7 +219,6 @@ impl Default for Servers {
         Self {
             api: format!("https://api.github.com/repos/{PROJECT}/"),
             github: GITHUB.to_owned(),
-            backup: "https://git.gtahub.st/api/v1/repos/MrEikka/jaxe/".to_owned(),
             limit: Duration::from_secs(10),
         }
     }
@@ -272,7 +260,6 @@ impl Servers {
         Self {
             api: format!("{address}api/"),
             github: format!("{address}github/"),
-            backup: format!("{address}backup/"),
             limit: Duration::from_secs(1),
         }
     }
@@ -296,22 +283,16 @@ impl Servers {
             let answer = get_text(&format!("{server}releases/latest"), self.limit)?;
             Ok(serde_json::from_str(&answer)?)
         };
-        if let Ok(release) = ask(&self.api) {
-            return Ok(release);
-        }
-        // The API allows 60 requests an hour per address. The release page has no such limit, and its redirect names
-        // the newest tag. That download is checked against the release's SHA256SUMS.txt.
-        if let Some(release) = self.latest_tag().as_deref().and_then(from_tag) {
-            return Ok(release);
-        }
-        ask(&self.backup)
+        // On an API rate limit the same repository's release page still names the tag.
+        ask(&self.api).or_else(|error| self.latest_tag().as_deref().and_then(from_tag).ok_or(error))
     }
 
     fn latest_tag(&self) -> Option<String> {
         let request = request(&format!("{}releases/latest", self.github), self.limit).ok()?;
         let answer = request.config().max_redirects(0).build().call().ok()?;
         let to = answer.headers().get("location")?.to_str().ok()?;
-        to.rsplit('/').next().map(str::to_owned)
+        to.strip_prefix(&format!("{GITHUB}releases/tag/"))
+            .map(str::to_owned)
     }
 }
 
@@ -351,14 +332,14 @@ mod tests {
     #[test]
     fn the_list_of_checksums_is_asked_for_beside_the_package_only() {
         let release: Release = serde_json::from_value(json!({ "tag_name": "v1.0", "assets": [
-            { "name": "jaxe-v1.0.zip", "browser_download_url": format!("{BACKUP}releases/download/v1.0/jaxe-v1.0.zip") },
+            { "name": "jaxe-v1.0.zip", "browser_download_url": format!("{GITHUB}releases/download/v1.0/jaxe-v1.0.zip") },
             { "name": "SHA256SUMS.txt", "browser_download_url": "https://example.com/SHA256SUMS.txt" },
         ] }))
         .unwrap();
         let sums = release.sums(release.package(false).unwrap());
         assert_eq!(
             sums.unwrap(),
-            format!("{BACKUP}releases/download/v1.0/SHA256SUMS.txt")
+            format!("{GITHUB}releases/download/v1.0/SHA256SUMS.txt")
         );
     }
 
@@ -387,7 +368,7 @@ mod tests {
     }
 
     #[test]
-    fn the_newest_release_comes_from_the_first_server_that_knows_it() {
+    fn the_newest_release_only_comes_from_bunt() {
         let ok = |path, tag: &str| {
             (
                 path,
@@ -397,6 +378,8 @@ mod tests {
             )
         };
         let api = || ok("/api/releases/latest", "v3.0");
+        assert_eq!(PROJECT, "sak0a/BUNT");
+        assert_eq!(GITHUB, "https://github.com/sak0a/BUNT/");
         let backup = || ok("/backup/releases/latest", "v1.0");
         let to = |tag: &str| {
             let header = format!("Location: {GITHUB}releases/tag/{tag}");
@@ -419,15 +402,12 @@ mod tests {
         );
         assert_eq!(tag(vec![to("v2.0"), backup()]).as_deref(), Some("v2.0"));
         // The newest one is no launcher.
-        assert_eq!(
-            tag(vec![to("engine-v2.0"), backup()]).as_deref(),
-            Some("v1.0")
-        );
-        assert_eq!(
-            tag(vec![to("v2.0/../x?y"), backup()]).as_deref(),
-            Some("v1.0")
-        );
-        assert_eq!(tag(vec![backup()]).as_deref(), Some("v1.0"));
+        assert_eq!(tag(vec![to("engine-v2.0"), backup()]).as_deref(), None);
+        assert_eq!(tag(vec![to("v2.0/../x?y"), backup()]).as_deref(), None);
+        assert_eq!(tag(vec![backup()]).as_deref(), None);
+        let mut foreign = to("v2.0");
+        foreign.2 = foreign.2.replace(PROJECT, "Other/Jaxe");
+        assert_eq!(tag(vec![foreign]), None);
         assert_eq!(tag(vec![]), None);
 
         let release = servers(vec![to("v2.0")]).latest().unwrap();
@@ -463,7 +443,7 @@ mod tests {
         let error = servers.latest().map(drop).unwrap_err();
         assert!(start.elapsed() < Duration::from_secs(5));
         assert_eq!(why(&error), text!("release.timeout").into());
-        assert!(Servers::default().limit * 3 <= Duration::from_secs(32));
+        assert!(Servers::default().limit * 2 <= Duration::from_secs(32));
     }
 
     #[test]

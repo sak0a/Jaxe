@@ -14,7 +14,7 @@
     "checkHours": 6
   },
   "sixm": {
-    "repo": "JaxeMaster/Jaxe",
+    "repo": "sak0a/BUNT",
     "need": ["sixm_host.dll", "sixm\\sixm.dll"]
   },
   "kerosene": {

@@ -79,8 +79,7 @@ fn failed(what: Text, stop: Stop) -> Stop {
 
 fn download(ui: &dyn Ui, release: &Release, package: Package, to: &Path) -> Done {
     let asset = package.asset;
-    // GitHub gives each file a digest; the backup server does not, and a release known by its tag alone has none
-    // either. There the release's own list of checksums has the package.
+    // A release found through the page redirect has only the checksums beside the ZIP.
     let sha = match (asset.sha(), release.sums(package)) {
         (Some(sha), _) => sha.to_owned(),
         // Another kind of checksum than the launcher knows.

@@ -21,7 +21,7 @@ if ([IO.Path]::DirectorySeparatorChar -eq '/') {
     $BuildPattern = '^\d+(?:\.\d+){1,3}$'
 }
 . (New-Piece $text)
-foreach ($name in 'MirrorRepo', 'Repo') {
+foreach ($name in 'MirrorRepo') {
     . (New-Piece ($main.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and (Get-Target $n) -eq $name }, $true)).Extent.Text)
 }
 

@@ -13,7 +13,7 @@ use crate::text::Text;
 /// Characters of a name, and of the one who made it.
 const LONGEST_NAME: usize = 60;
 const SCHEMA: &str =
-    "https://raw.githubusercontent.com/JaxeMaster/Jaxe/main/launcher/schema/theme.schema.json";
+    "https://raw.githubusercontent.com/sak0a/BUNT/main/launcher/schema/theme.schema.json";
 /// How well a text has to stand out for the player to find their way, as WCAG counts. The editor and THEMES.md ask for
 /// 4.5; this is only for a theme that shows next to nothing.
 const LEAST_CONTRAST: f64 = 2.5;
