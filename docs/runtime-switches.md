@@ -251,6 +251,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_GI_REFLECT_FIX` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [reflection_tests.rs](../crates/jaxe-shader/src/emit/by_hash/reflection_tests.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_GLARE_PRECISION` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_GPU` | [rebar.rs](../crates/jaxe-gpu/src/rebar.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_GPU_BC1_COMPACT` | [gpu_decode.rs](../crates/jaxe-gpu/src/gpu_decode.rs) |
 | `JAXE_GPU_BCPACK` | [gpu_decode.rs](../crates/jaxe-gpu/src/gpu_decode.rs) |
 | `JAXE_GPU_ERROR` | [rebar.rs](../crates/jaxe-gpu/src/rebar.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_GPU_TIMING` | [host.rs](../crates/jaxe-gpu/src/host.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs) |

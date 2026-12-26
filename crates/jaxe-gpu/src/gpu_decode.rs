@@ -5,29 +5,46 @@ use std::sync::{OnceLock, Mutex, atomic::Ordering};
 use windows::Win32::Graphics::Direct3D12::*;
 use windows::core::Interface;
 
+mod compact;
+
 const SHADER: &str = r#"
 cbuffer Shape : register(b0) { uint count; };
 ByteAddressBuffer src : register(t0);
 RWByteAddressBuffer dst : register(u0);
 uint rgb565(uint3 v){return ((v.x & 31)<<11) | ((v.y & 63)<<5) | (v.z & 31);}
+#ifdef COMPACT
+uint3 unpack3(uint x){return uint3(x>>11,x>>5,x)&uint3(31,63,31);}
+#else
 uint3 unpack3(uint x){return uint3(x,x>>8,x>>16)&255;}
+#endif
 [numthreads(64,1,1)]
 void main(uint3 id:SV_DispatchThreadID) {
     if(id.x>=count) return;
     uint i=id.x+256;
     uint3 a=0,b=0;
     [loop] for(uint j=0;j<64;j++){
+#ifdef COMPACT
+        uint2 v=src.Load2(i*12);
+        a+=unpack3(v.x);
+        b+=unpack3(v.x>>16);
+        uint d=v.y&255;
+#else
         uint4 v=src.Load4(i*16);
         a+=unpack3(v.x);
         b+=unpack3(v.y);
         uint d=v.w&255;
+#endif
         if(!d) break;
         i-=d;
     }
     i=id.x+256;
     uint ix=0;
     [loop] for(uint k=0;k<64;k++){
+#ifdef COMPACT
+        uint2 v=src.Load2(i*12+4).yx;
+#else
         uint2 v=src.Load2(i*16+8);
+#endif
         ix=((ix&0x55555555u)+(v.x&0x55555555u))^((ix^v.x)&0xaaaaaaaau);
         uint d=v.y>>8;
         if(!d) break;
@@ -42,6 +59,7 @@ const MAX: usize = 262144;
 
 struct Engine {
     pass: rt::Pass,
+    compact: bool,
     queue: ID3D12CommandQueue,
     allocator: ID3D12CommandAllocator,
     list: ID3D12GraphicsCommandList,
@@ -54,10 +72,18 @@ struct Engine {
 }
 
 impl Engine {
-    fn new(h: &host::Host) -> Option<Self> {
+    fn new(h: &host::Host, compact: bool) -> Option<Self> {
         let device = &h.device;
-        let pass = rt::pass(device, "BC1 unpack", SHADER, &rt::DECODE_ROOT)?;
-        let (source, _) = h.upload_buffer(Pool::Upload, ((MAX + 256) * 16) as u64)?;
+        // The layout belongs to the engine, just like its shader and source.
+        let variant;
+        let (shader, stride) = if compact {
+            variant = format!("#define COMPACT 1\n{SHADER}");
+            (variant.as_str(), size_of::<compact::Row>())
+        } else {
+            (SHADER, size_of::<[u32; 4]>())
+        };
+        let pass = rt::pass(device, "BC1 unpack", shader, &rt::DECODE_ROOT)?;
+        let (source, _) = h.upload_buffer(Pool::Upload, ((MAX + 256) * stride) as u64)?;
         let result = h.read_back_buffer(Pool::ReadBack, (MAX * 8) as u64)?;
         let target = h.uav_buffer(Pool::Copies, (MAX * 8) as u64)?;
         let kind = D3D12_COMMAND_LIST_TYPE_COMPUTE;
@@ -75,8 +101,12 @@ impl Engine {
                 device.CreateCommandList(0, kind, &allocator, None).ok()?;
             list.Close().ok()?;
             let fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE).ok()?;
+            if compact {
+                tracing::info!(stride, "GPU BC1 compact upload engine initialized");
+            }
             Some(Self {
                 pass,
+                compact,
                 queue,
                 allocator,
                 list,
@@ -113,7 +143,14 @@ impl Engine {
             self.source
                 .Map(0, Some(&D3D12_RANGE::default()), Some(&mut mapped))
                 .ok()?;
-            std::ptr::copy_nonoverlapping(records.as_ptr(), mapped.cast(), records.len());
+            if self.compact {
+                // The mapped upload buffer is aligned for u32. It holds
+                // MAX + 256 rows, and this dispatch exclusively owns it.
+                let dst = std::slice::from_raw_parts_mut(mapped.cast(), records.len());
+                compact::write(dst, records);
+            } else {
+                std::ptr::copy_nonoverlapping(records.as_ptr(), mapped.cast(), records.len());
+            }
             self.source.Unmap(0, None);
             list.SetComputeRootSignature(&self.pass.root);
             list.SetComputeRoot32BitConstant(0, n as u32, 0);
@@ -173,7 +210,10 @@ pub fn bc1(source: &[u8], out: &mut [u8], tables: &jaxe_formats::bcpack::Tables)
         crate::work::BC1_OFF.fetch_add(1, Ordering::Relaxed);
         return false;
     }
-    let Some(engine) = ENGINE.get_or_init(|| Engine::new(host::host()?).map(Mutex::new)) else {
+    let Some(engine) = ENGINE.get_or_init(|| {
+        let compact = std::env::var("JAXE_GPU_BC1_COMPACT").as_deref() == Ok("1");
+        Engine::new(host::host()?, compact).map(Mutex::new)
+    }) else {
         crate::work::BC1_DEVICE.fetch_add(1, Ordering::Relaxed);
         return false;
     };
@@ -210,7 +250,14 @@ pub fn bc1(source: &[u8], out: &mut [u8], tables: &jaxe_formats::bcpack::Tables)
 #[test]
 #[ignore = "uses the D3D12 adapter"]
 fn compute_reconstructs_bc1_history_and_tail() {
-    let mut e = Engine::new(host::host().unwrap()).unwrap();
+    for compact in [false, true] {
+        check_bc1_history_and_tail(compact);
+    }
+}
+
+#[cfg(test)]
+fn check_bc1_history_and_tail(compact: bool) {
+    let mut e = Engine::new(host::host().unwrap(), compact).unwrap();
     let mut input = vec![[0u32; 4]; 256 + 65];
     input[255] = [31, 63 << 8, 0x55555555, 0];
     input[256] = [0, 0, 0, 0x101];
