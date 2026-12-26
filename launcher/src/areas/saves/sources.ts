@@ -46,20 +46,27 @@ export function slotLines({ slots, story }: Pick<Sources["items"][number], "slot
   return h("span", { class: "saves-story" }, ...lines);
 }
 
-export async function openSources(app: App, restore: boolean): Promise<void> {
-  const found = await app.run<Sources>("saves.sources", { restore });
-  if (!found) return;
-  const picked = new AbortController();
-  let item: number | undefined;
-  const cards = found.items.map(({ name, date, path, ...saves }, i) =>
+export function sourceCards(found: Sources, pick: (index: number) => void) {
+  return found.items.map(({ name, date, path, ...saves }, i) =>
     h(
       "button",
-      { class: "card saves-source", attrs: { type: "button" }, onclick: () => ((item = i), picked.abort()) },
+      { class: "card saves-source", attrs: { type: "button" }, onclick: () => pick(i) },
       h("span", { class: "saves-head" }, h("strong", {}, typeof name === "string" ? name : say(name)), h("span", { class: "saves-date" }, date)),
       slotLines(saves),
       h("span", { class: "saves-path" }, path),
     ),
   );
+}
+
+export async function openSources(app: App, restore: boolean): Promise<void> {
+  const found = await app.run<Sources>("saves.sources", { restore });
+  if (!found) return;
+  const picked = new AbortController();
+  let item: number | undefined;
+  const cards = sourceCards(found, (index) => {
+    item = index;
+    picked.abort();
+  });
   const empty = note(t(restore ? "save.noBackup" : "save.noSaves"));
   const browse: DialogButton[] = restore ? [] : [{ text: t("save.browse") }];
   const pressed = await openDialog({

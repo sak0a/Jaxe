@@ -31,7 +31,7 @@ use crate::ui::{Done, Stop, Ui};
 use places::Places;
 
 /// The server's name in every assistant.
-const NAME: &str = "jaxe";
+const NAME: &str = "bunt";
 /// The first argument of a launcher's entry. The level comes after it.
 const SWITCH: &str = "-Mcp";
 /// How often to start again when the file was changed in between.
@@ -67,11 +67,8 @@ impl Server {
     /// Whether a launcher made it, this one or another. Other programs can have such an argument too.
     fn is_ours(&self) -> bool {
         let program = self.command.rsplit(['\\', '/']).next().unwrap_or_default();
-        let launcher = || {
-            program.eq_ignore_ascii_case("BUNT.exe")
-                || program.eq_ignore_ascii_case("BUNT")
-                || program.to_lowercase().contains(NAME)
-        };
+        let launcher =
+            || program.eq_ignore_ascii_case("BUNT.exe") || program.eq_ignore_ascii_case("BUNT");
         let mut args = self.args.iter();
         args.next()
             .is_some_and(|arg| arg.eq_ignore_ascii_case(SWITCH))

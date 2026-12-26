@@ -1,16 +1,14 @@
 // The mods and add-ons. The Rust side is src-tauri/src/addons.
 import type { App } from "../../app.ts";
 import { showQuestion } from "../../shell/jobs.ts";
-import { adjust } from "../../state/i18n.ts";
+import { adjust, t } from "../../state/i18n.ts";
 import type { Area, Tool } from "../area.ts";
-import { addCard, followAdds } from "./add.ts";
+import { followAdds } from "./add.ts";
 import { followSwitches } from "./catalog.ts";
 import { openDeleteMod } from "./delete.ts";
 import { followDrags } from "./drag.ts";
 import type {} from "./facts.ts";
 import { under } from "./mods.ts";
-import { findCard } from "./find.ts";
-import { installedCard } from "./installed.ts";
 import { openModOrder } from "./order.ts";
 import { withMenuKey } from "./rules.ts";
 
@@ -33,11 +31,22 @@ const tools: Record<string, Tool> = {
 };
 
 export const area: Area = {
-  below: { "Mods/Mods and content": [installedCard, addCard], "Mods/Community mods": [findCard] },
   under,
   tools,
   start: (app, signal) => {
-    for (const key of ["lbl.ModMenu", "help.ModMenu"]) adjust(key, (text) => withMenuKey(key, text, app.facts.known.addons?.menuKey));
+    for (const key of ["lbl.ModMenu", "help.ModMenu"]) adjust(key, (text) => withMenuKey(key, text.replace("Tools >", t("nav.Mods") + " > " + t("manage.addons") + " >"), app.facts.known.addons?.menuKey));
+    if (!app.preview) {
+      // Remember the latest successful release lookup across launcher restarts.
+      const remember = (name: string) => {
+        if (name !== "addons") return;
+        const latest = app.facts.known.addons?.viseLatest;
+        if (latest) {
+          try { localStorage.setItem("bunt.vise.lastRelease", latest); } catch { /* Session only. */ }
+        }
+      };
+      remember("addons");
+      signal.addEventListener("abort", app.facts.subscribe(remember), { once: true });
+    }
     followSwitches(app, signal);
     followAdds(app, signal);
     followDrags(app, signal);

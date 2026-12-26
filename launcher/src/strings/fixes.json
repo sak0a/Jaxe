@@ -6,7 +6,7 @@
   "fixes.heapSet": "Set to {0} MiB",
   "fixes.heapUnknown": "Unknown",
   "fixes.heapUnknownAbout": "The driver's state could not be read, so nothing is offered.",
-  "fixes.heapForeign": "jaxe.exe is in a driver profile that Jaxe did not make. Jaxe leaves that profile alone, as it could not take a change to it back.",
+  "fixes.heapForeign": "jaxe.exe is in a driver profile that BUNT did not make. BUNT leaves that profile alone, as it could not take a change to it back.",
   "fixes.heapSetButton": "Set to {0} MiB",
   "fixes.heapRemoveButton": "Remove",
   "fixes.heapCheck": "Check again",

@@ -292,7 +292,7 @@ mod tests {
     fn only_the_known_action_answers() {
         let test = testing::ctx("launch-action");
         let text = action(&test.ctx, "info", Value::Null).unwrap();
-        assert!(text.as_str().unwrap().starts_with("jaxe launch info"));
+        assert!(text.as_str().unwrap().starts_with("BUNT launch info"));
         assert!(matches!(
             action(&test.ctx, "stock", Value::Null),
             Err(Refusal::Unknown)

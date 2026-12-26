@@ -22,8 +22,11 @@ macOS and on Windows 11. What still needs the real game, a mouse or another PC i
 | Frame warp | 11222 | `src/pages` | – | **Done**, 9 settings |
 | Controls | 11235 | `src/pages`; the keys in `controls` | `inputs.ts` | **Done**, 3 settings. New: [the keys and the controller](#different-on-purpose), changed on the page |
 | Mods | 11255, `Get-Vise` 2750, `Get-Sixm` 3031 and `launcher/mod-catalog.ps1` with `Remove-Addon` 246 | `addons` | `addons`, `mods`, `modstatus.ts` | **Done**, 17 settings |
-| System | 11277, `Reset-Tab` 11314 | `src/pages` | – | **Done**, 17 settings |
-| Tools | 11347–12033 | see below | see below | **Done** |
+| Saves | Save tools | `areas/saves` | `saves` | Profiles, backups, imports and presets |
+| Shaders | Shader tools | `areas/shaders` | `shaders` | Compilation, packages, storage and repair |
+| Customization | Launcher appearance from System | `areas/themes`, `areas/play/library.ts` | `layouts` | 4 settings and local Play layout sharing |
+| System | 11277, `Reset-Tab` 11314 | `src/pages` | – | **Done**, 13 settings |
+| Tools | 11347–12033 | see below | see below | **Support & Updates** groups diagnostics, feedback, tester login and launcher updates. Other tools appear on their respective pages. |
 | Changelog | 12035, `Get-ReleaseNotes` 7917 | `updates` | `update` | **Done** |
 | Fixes | 12103–12373: `Test-Fix` 12256, `Set-FixSetting` 12236, `Update-FlickerCard` 12124 | `fixes` | – | **Done**, 16 fixes and the flicker test |
 
@@ -147,6 +150,7 @@ does not know is an error.
 | `JAXE_LAUNCHER_READY` | Event set for the updater once the window is up | 19 | – | **Done** in `updates/ready.rs` |
 | `JAXE_REPORT_URL` | Another address for reports | 270 | – | **Done** |
 | `-DefaultTheme` | Turns off the theme of your own that is on, and keeps its file. For a theme that hides the window | – | – | New, in `themes/` |
+| `-Mcp Layout` | Separate layout catalog and reviewable Play drafts | – | – | New, in `layout_bridge.rs` |
 | `-Mcp Read\|Settings\|Play` | Serves coding assistants over standard input and output, see [MCP.md](MCP.md) | – | – | New, in `mcp/` |
 
 This launcher is a program with a window, so a command prompt does not wait for it. A script that needs the end or the
@@ -467,7 +471,7 @@ What the player can notice, or what matters when both launchers work on one inst
   of the switches that measure or trace, whatever its value, as `compare.py` has them: `result.txt` then says so in the
   place of the decision, a line that `bench-watch.ps1` does not write. Of a switch with a folder, a list or another
   value that is not plain, the report has the name alone.
-- **Benchmark history**: *Benchmark history* on the Tools page, and in a report, lists the runs under `logs\bench-*`,
+- **Benchmark history**: *Benchmark History* under Play → Benchmarks and in a report, lists the runs under `logs\bench-*`,
   newest first, with the chart of a run's frame times. Two clean runs of the same route can stand side by side, with
   what differs between them, and which switches could not be compared as the reports have only their names. Every start
   has some of those, such as `JAXE_CACHE_DIR`. It only reads: a folder from before the report shows the lines of its

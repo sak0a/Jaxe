@@ -10,12 +10,54 @@ const controls = raw.controls as [string, string[]][];
 
 export interface Card {
   /** The page it belongs to. A switch of the guide belongs to System, where the guide opens. */
-  page: "Tools" | "Fixes" | "Controls" | "Play" | "System";
+  page: "Graphics" | "Frame generation" | "Saves" | "Shaders" | "Mods" | "Neural" | "Tools" | "Fixes" | "Controls" | "Play" | "Customization" | "System";
   id: string;
   group: string;
   glyph: string;
   name: string;
   text: string;
+}
+
+// Keep the tool IDs stable for search and the backend while grouping actions by task.
+const destinations: Partial<Record<Card["page"], string[]>> = {
+  Play: ["Preview Launch", "Resume Previous Launch", "Start Benchmark Preset", "Copy Launch Info"],
+  Graphics: ["Get XeSS"],
+  "Frame generation": ["AMD Fluid Motion Frames"],
+  Controls: ["Export Bindings", "Import Bindings"],
+  System: ["Export Settings", "Import Settings", "Reset Game Settings", "Portable Profile", "Reset All Settings", "Create Desktop Shortcut", "Update DirectX"],
+  Neural: ["Get AMD-NR Suite", "Get AMD-NR Mochi", "Get AMD-NR Launcher", "Open AMD-NR Folder", "Get ANR FG"],
+  Mods: ["Delete Mod", "Mod Order", "Open Mods Folder", "Open VISE Scripts Folder", "Update Multiplayer", "Update VISE", "Update Kerosene", "Get Custom Radio"],
+};
+
+function toolPage(name: string, group: string): Card["page"] {
+  for (const [page, names] of Object.entries(destinations)) {
+    if (names.includes(name)) return page as Card["page"];
+  }
+  return group === "Saves" || group === "Shaders" ? group : "Tools";
+}
+
+// Use the same section labels on the page and in the search index.
+function toolSection(page: Card["page"], name: string): string {
+  switch (page) {
+    case "Play":
+      return t(name === "Start Benchmark Preset" || name === "Benchmark History" ? "play.benchmarks" : "play.launchTools");
+    case "Tools":
+      if (name === "Save Logs" || name === "Open Logs") return t("manage.diagnostics");
+      if (name === "Check Updates" || name === "Switch Version") return t("manage.updates");
+      return t("manage.support");
+    case "System":
+      if (name === "Update DirectX") return t("manage.dependencies");
+      if (name === "Reset Game Settings" || name === "Reset All Settings") return t("manage.reset");
+      return t("manage.configuration");
+    case "Shaders":
+      if (name === "Repair Pipelines" || name === "Fix Shaders") return t("manage.repair");
+      if (name === "Cache Storage" || name === "Shader Cache Folder") return t("manage.cache");
+      return t("manage.packages");
+    case "Mods": return t("manage.addons");
+    case "Saves": return t("nav.Saves");
+    case "Neural": return "AMD-NR";
+    default: return t("manage.actions");
+  }
 }
 
 /** Tools that became something else than in the PowerShell launcher: the keys of their name and text. */
@@ -45,14 +87,24 @@ export const switchNames: readonly string[] = [...new Set(schema.switches.map(({
 /** The tools, the fixes, the actions of the game that have keys, the cards of Play and System and the switches. */
 export function allCards(): Card[] {
   return [
-    ...schema.tools.map(({ group, icon: glyph, name }): Card => ({
-      page: "Tools",
-      id: `Tools/${name}`,
-      group: has(`sec.${group}`) ? t(`sec.${group}`) : group,
-      glyph,
-      name: t(renamed[name]?.[0] ?? `tool.${name}`),
-      text: t(renamed[name]?.[1] ?? `tooldesc.${name}`),
-    })),
+    ...schema.tools.map(({ group, icon: glyph, name }): Card => {
+      const page = toolPage(name, group);
+      return {
+        page,
+        id: `Tools/${name}`,
+        group: toolSection(page, name),
+        glyph,
+        name: t(renamed[name]?.[0] ?? `tool.${name}`),
+        text: t(renamed[name]?.[1] ?? `tooldesc.${name}`),
+      };
+    }),
+    { page: "Customization", id: "Customization/layouts", group: "", glyph: "E790", name: t("home.library"),
+      text: [t("nav.Customization"), t("home.preset"), t("home.edit"), t("home.import"), t("home.export")].join(" ") },
+    // History is a launcher-only action, separate from the PowerShell tool list.
+    {
+      page: "Play", id: "Tools/Benchmark History", group: toolSection("Play", "Benchmark History"),
+      glyph: "E81C", name: t("tune.history.title"), text: t("tune.history.about"),
+    },
     ...schema.fixes.map(({ key, icon: glyph }): Card => ({ page: "Fixes", id: `Fixes/${key}`, group: "", glyph, name: t(`fix.${key}.title`), text: t(`fix.${key}.desc`) })),
     ...fixes.map(({ id, name, texts }): Card => ({ page: "Fixes", id: `Fixes/${id}`, group: "", glyph: "", name: t(name), text: texts.map((key) => t(key)).join(" ") })),
     ...controls.map(([key]): Card => ({ page: "Controls", id: `Controls/${key}`, group: t("controls.title"), glyph: "", name: t(`controls.act.${key}`), text: has(`controls.act.${key}.about`) ? t(`controls.act.${key}.about`) : "" })),

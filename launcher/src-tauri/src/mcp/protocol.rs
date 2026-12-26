@@ -11,8 +11,8 @@ mod tests;
 use serde_json::{Map, Value, json};
 
 /// How the assistant's program shows this server. The clients' settings name it the same.
-const NAME: &str = "jaxe";
-const TITLE: &str = "Jaxe launcher";
+const NAME: &str = "bunt";
+const TITLE: &str = "BUNT launcher";
 
 const META_VERSION: &str = "io.modelcontextprotocol/protocolVersion";
 const META_CAPABILITIES: &str = "io.modelcontextprotocol/clientCapabilities";

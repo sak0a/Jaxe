@@ -22,8 +22,24 @@ function renderer(value) {
   control.show(value, choices);
   const [button] = control.element.all(({ className }) => className === "combo");
   const press = (...keys) => keys.forEach((key) => button.dispatchEvent(Object.assign(new Event("keydown"), { key })));
-  return { picks, press };
+  return { button, picks, press };
 }
+
+test("a late scroll event leaves the list open until the button actually moves", (t) => {
+  const events = new EventTarget();
+  t.mock.method(globalThis, "addEventListener", events.addEventListener.bind(events));
+  t.mock.method(globalThis, "removeEventListener", events.removeEventListener.bind(events));
+  const { button, picks, press } = renderer("Off");
+  let top = 100;
+  button.getBoundingClientRect = () => ({ ...box, top, bottom: top + 20 });
+  press("F4", "ArrowDown");
+  events.dispatchEvent(new Event("scroll"));
+  assert.equal(button.getAttribute("aria-expanded"), "true");
+  top -= 50;
+  events.dispatchEvent(new Event("scroll"));
+  assert.equal(button.getAttribute("aria-expanded"), "false");
+  assert.deepEqual(picks, []);
+});
 
 test("a list that is opened and left again keeps the value, also one it does not have", () => {
   for (const value of ["On", "Native Mochi"]) {

@@ -140,7 +140,16 @@ fn the_last_session_is_read_alike(both: &Both) {
         let logs = Path::new(folder.as_str().unwrap()).join("logs");
         let session = session::newest(&logs).and_then(|log| session::read(&log.path));
         found += usize::from(session.is_some());
-        let ours = session.map_or(json!("none"), |session| json!(session));
+        // Classic has the same summary but no chart or sampled peak.
+        let ours = session.map_or(json!("none"), |session| {
+            assert!(!session.samples.is_empty() && session.samples.len() <= 96);
+            assert!(session.samples.iter().all(|fps| *fps <= session.peak));
+            let mut view = json!(session);
+            let fields = view.as_object_mut().unwrap();
+            fields.remove("peak");
+            fields.remove("samples");
+            view
+        });
         assert_eq!(&ours, theirs, "{folder}");
     }
     assert_eq!(found, 5);

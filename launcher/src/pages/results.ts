@@ -44,7 +44,8 @@ function switchList(app: App, found: readonly Card[]): View {
 /** What shows the cards that were found of a page. A page of its own cards, such as Fixes, shows them itself. */
 function cardViews(app: App, page: Page, found: readonly Card[]): View[] {
   if (!found.length) return [];
-  if (page.key === "Tools") return [toolGrid(app, found)];
+  const tools = found.filter(({ id }) => id.startsWith("Tools/"));
+  if (tools.length) return [toolGrid(app, tools), ...cardViews(app, page, found.filter((card) => !tools.includes(card)))];
   if (page.key === "Play") {
     const views = found.flatMap(({ id }) => (pageCards[id] ? [pageCards[id](app)] : []));
     return [{ element: h("div", { class: "play-page" }, ...views.map((view) => view.element)), sync: () => views.forEach((view) => view.sync()), close: () => views.forEach((view) => view.close?.()) }];
@@ -69,7 +70,7 @@ export function resultsFor(app: App): (query: string) => View {
     const listed = new Set(switchesFor(hardware?.generation).map(({ name }) => `Switches/${name}`));
     if (mcp?.clients.length) listed.add("System/assistants");
     if (shaderHeap) listed.add("Fixes/shaderHeap");
-    const always = ({ page, id }: Card) => page !== "System" && id !== "Fixes/shaderHeap";
+    const always = ({ page, id }: Card) => id.startsWith("Tools/") || (page !== "System" && id !== "Fixes/shaderHeap");
     const groups = foundByPage(search(query), cards, (card) => always(card) || listed.has(card.id)).map((found) => group(app, found));
     const summary = h("p", { attrs: { role: "status" } });
     return {
@@ -100,7 +101,7 @@ function group(app: App, { page, rows, cards: found, cardsFirst }: Found): View 
   const element = h("section", { class: "section" }, h("h2", { class: "result-page" }, icon(page.icon, 15), name), ...(cardsFirst ? [...cardElements, list] : [list, ...cardElements]));
   const views = [...own, ...parts];
   // The keys of an action are changed right here too, like a setting.
-  const live = page.key === "Controls" ? found.length : 0;
+  const live = page.key === "Controls" ? found.filter(({ id }) => id.startsWith("Controls/")).length : 0;
   const settings = () => own.filter((view) => !view.element.hidden).length;
   return {
     element,

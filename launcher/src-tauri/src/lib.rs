@@ -24,6 +24,8 @@ mod backend;
 mod controls;
 mod fixes;
 mod job;
+mod layout_bridge;
+mod layouts;
 mod mcp;
 mod net;
 mod neural;
@@ -79,6 +81,12 @@ pub fn run() -> ExitCode {
     let words: Vec<_> = words
         .map(|word| word.to_string_lossy().into_owned())
         .collect();
+    if let [flag, scope] = words.as_slice()
+        && flag.eq_ignore_ascii_case("-Mcp")
+        && scope.eq_ignore_ascii_case("Layout")
+    {
+        return mcp::serve::run_layout().into();
+    }
     if let Some(level) = cli::mcp(&words) {
         return mcp::serve::run(level).into();
     }
@@ -104,20 +112,27 @@ pub fn run() -> ExitCode {
     if updates::ready::is_awaited() && tauri::webview_version().is_err() {
         return ExitCode::FAILURE;
     }
-    let mut builder = tauri::Builder::default();
-    if !preview {
-        builder =
-            builder
-                .plugin(tauri_plugin_dialog::init())
-                .invoke_handler(tauri::generate_handler![
-                    backend::boot,
-                    backend::save_settings,
-                    backend::open_item,
-                    backend::run,
-                    backend::answer,
-                    backend::cancel,
-                ]);
-    }
+    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    // Sharing a local layout also works in the sample-data preview, without a game backend.
+    let builder = if preview {
+        builder.invoke_handler(tauri::generate_handler![
+            layout_bridge::play_layout_sync,
+            layouts::import_play_layout,
+            layouts::export_play_layout,
+        ])
+    } else {
+        builder.invoke_handler(tauri::generate_handler![
+            layout_bridge::play_layout_sync,
+            layouts::import_play_layout,
+            layouts::export_play_layout,
+            backend::boot,
+            backend::save_settings,
+            backend::open_item,
+            backend::run,
+            backend::answer,
+            backend::cancel,
+        ])
+    };
     builder
         .setup(move |app| {
             let install = if preview { None } else { Install::find() };

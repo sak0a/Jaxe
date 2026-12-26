@@ -125,7 +125,8 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  dialog::backdrop {
     animation: none !important;
     transition: none !important;
   }
@@ -133,7 +134,8 @@ kbd {
 
 :root[data-animations="off"] *,
 :root[data-animations="off"] *::before,
-:root[data-animations="off"] *::after {
+:root[data-animations="off"] *::after,
+:root[data-animations="off"] dialog::backdrop {
   animation: none !important;
   transition: none !important;
 }

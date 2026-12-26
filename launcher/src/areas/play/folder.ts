@@ -29,7 +29,7 @@ export function folderCard(app: App): View {
   const title = h("p", { class: "play-title" });
   const text = h("p", { class: "play-sub" });
   const path = h("p", { class: "play-path mono" });
-  const about = h("div");
+  const about = h("div", { class: "play-folder-about" });
   const browse = () => void app.job("play.browse");
   const choose = button({ text: t("ui.choose"), glyph: "E8B7", look: "accent", click: browse });
   const other = button({ text: t("play.browse"), glyph: "E8B7", click: browse });

@@ -52,7 +52,7 @@ $AddonCheck = {
                 }
             }
         }
-        [pscustomobject]@{ Why = 'its release has no file Jaxe can check' }
+        [pscustomobject]@{ Why = 'its release has no file BUNT can check' }
     } catch { [pscustomobject]@{ Why = $_.Exception.Message } }
 }
 # In the background: that file, checked, with only the mapped files unpacked into $New\files.
@@ -99,7 +99,7 @@ $AddonFetch = {
             $path = & $place $Name
             if ($path) { [IO.File]::Move($file, $path); $count++ }
         }
-        if (!$count) { throw 'the mod is packed differently now: it needs a Jaxe update' }
+        if (!$count) { throw 'the mod is packed differently now: it needs a BUNT update' }
         [pscustomobject]@{ Files = $count }
     } catch {
         $errorDetail = $_.Exception.GetBaseException()
@@ -265,7 +265,7 @@ function Remove-RetiredRadio {
 function Set-Addons($s, $viseIn) {
     $script:deployedModVersions = @()
     if (!(Remove-RetiredRadio)) {
-        $text = 'Could not remove the previous Spotify Radio files. Close programs using the Jaxe folder and try again.'
+        $text = 'Could not remove the previous Spotify Radio files. Close programs using the BUNT folder and try again.'
         if ($script:i18n) { $text = TL 'msg.retiredRadioBusy' $text }
         Show-Msg $text 'OK' 'Warning' | Out-Null
         return $false
@@ -286,7 +286,7 @@ function Set-Addons($s, $viseIn) {
                     Show-Msg "Could not remove $name. Close programs using its files and retry before playing." | Out-Null
                     return $false
                 }
-                $said += "$name could not be taken out: close programs that use the Jaxe folder."
+                $said += "$name could not be taken out: close programs that use the BUNT folder."
             }
             elseif (!$ModCatalog[$key].Pin -and $why -notin 'off', 'multiplayer is on', 'benchmark') { $said += "${name}: $why." }
             continue
@@ -338,7 +338,7 @@ function Set-Addons($s, $viseIn) {
                 Show-Msg "Could not finish installing $name. Close programs using its files and retry before playing." | Out-Null
                 return $false
             }
-            $said += "$name could not be put in place: close programs that use the Jaxe folder."
+            $said += "$name could not be put in place: close programs that use the BUNT folder."
         } elseif ($key -in 'AddPandaMart','AddHustling') {
             # Save Logs can identify the deployed package without copying arbitrary tag text.
             $version = Get-AddonVersion $key

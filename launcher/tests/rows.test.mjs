@@ -28,7 +28,7 @@ function dice(seed) {
 /** Situations with a dozen settings changed each, some spelled another way, as a hand or an older version leaves them. */
 function situations(count) {
   const next = dice(7);
-  const list = inPages("Graphics", "Detail", "Frame generation", "Frame warp", "Controls", "System").filter(({ kind, key }) => kind !== "text" && key !== "Language");
+  const list = inPages("Graphics", "Detail", "Frame generation", "Frame warp", "Controls", "Customization", "System").filter(({ kind, key }) => kind !== "text" && key !== "Language");
   const spell = [(text) => text, (text) => text, (text) => text.toLowerCase(), (text) => text.replace(/^★ /, ""), () => "no such choice"];
   return Array.from({ length: count }, (_, i) => {
     const set = {};
@@ -77,14 +77,29 @@ test("every pick saves the same values, also those of the rows that go with it",
   }
 });
 
-test("Reset tab saves the same values, except that it also turns an ultrawide size off", () => {
-  assert.deepEqual(theirs.resets.map(({ page }) => page), schema.pages.filter(({ settings }) => settings).map(({ key }) => key));
+test("Reset tab follows the new setting locations and clears ultrawide sizes", () => {
+  const appearance = ["Theme", "Language", "UiScale", "AutoHideHelp"];
+  assert.deepEqual(inPages("Customization").map(({ key }) => key), appearance);
+  assert.deepEqual(theirs.resets.map(({ page }) => page), schema.pages.filter(({ settings, key }) => settings && key !== "Customization").map(({ key }) => key));
   for (const { page, values, changes } of theirs.resets) {
     assert.notEqual(values.Ultrawide, "Off");
     // jaxe.ps1 keeps the size there, so the row still shows it after the reset.
     assert.equal("Ultrawide" in changes, false);
     const ours = Object.entries(resetChanges(inPages(page).filter(({ kind }) => kind !== "text"))).filter(([name, value]) => values[name] !== value);
-    const real = page === "Graphics" ? { ...changes, Ultrawide: "Off" } : changes;
+    const real = { ...changes };
+    if (page === "Graphics") real.Ultrawide = "Off";
+    if (page === "System") {
+      const moved = Object.entries(resetChanges(inPages("Customization"))).filter(([name, value]) => values[name] !== value);
+      assert.deepEqual(Object.fromEntries(moved), Object.fromEntries(Object.entries(real).filter(([key]) => appearance.includes(key))));
+      for (const key of appearance) delete real[key];
+      assert.ok(inPages(page).some(({ key }) => key === "DiscordPresence"));
+    }
+    // These controls moved between Graphics and Detail in the Tauri window.
+    for (const [key, destination] of Object.entries({ CameraFov: "Detail", Anisotropy: "Detail", D_upscaler_sharpening: "Graphics" })) {
+      assert.equal(rows.get(key).page.key, destination);
+      if (page !== destination) delete real[key];
+      else if (values[key] !== row(key).base) real[key] = row(key).base;
+    }
     assert.deepEqual(Object.fromEntries(ours), real, page);
   }
 });

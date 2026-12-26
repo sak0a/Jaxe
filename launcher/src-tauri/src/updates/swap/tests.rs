@@ -415,7 +415,7 @@ fn what_cannot_be_put_back_now_is_at_the_next_start() {
             let told = case.lines(result);
             let start = "The last update was interrupted, and its files could not be put back: ";
             assert!(told.starts_with(start), "{told}");
-            assert!(told.contains("unpack it over the jaxe folder"), "{told}");
+            assert!(told.contains("unpack it over the BUNT folder"), "{told}");
         }
         case.nothing_is_missing();
         drop(lock);

@@ -6,7 +6,7 @@ const ok = [text("app.ok")];
 
 const lines = [
   "Save profile  default",
-  "Engine  C:\\Games\\jaxe\\bin\\jaxe.exe",
+  "Engine  C:\\Games\\BUNT\\bin\\jaxe.exe",
   "Game SHA-256  5E884898DA28047151D0E56F8DC6292773603D0D6AABBDD62A11EF721D1542D8",
   'Command  run "C:\\Games\\Vice\\game.exe" --execute --console series-x --',
   "High end | FSR Quality at 1440p, FSR 2x frame generation, 60 fps",
@@ -20,11 +20,11 @@ const lines = [
   "upscaler_mode = quality",
   "",
   "Engine switches",
-  "[launcher] JAXE_CACHE_DIR=C:\\Games\\jaxe\\cache",
-  "[launcher] JAXE_DATA_DIR=C:\\Games\\jaxe\\data",
+  "[launcher] JAXE_CACHE_DIR=C:\\Games\\BUNT\\cache",
+  "[launcher] JAXE_DATA_DIR=C:\\Games\\BUNT\\data",
   "[launcher] JAXE_FRAME_GENERATION=2x",
   "[launcher] JAXE_FRAME_GENERATOR=fsr",
-  "[launcher] JAXE_FSR_PATH=C:\\Games\\jaxe\\bin\\fsr",
+  "[launcher] JAXE_FSR_PATH=C:\\Games\\BUNT\\bin\\fsr",
   "[advanced] JAXE_PRELOAD_THREADS=12",
   "[launcher] JAXE_SHADER_OPT=2",
   "[launcher] JAXE_UPSCALER=fsr",

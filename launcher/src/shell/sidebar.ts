@@ -4,7 +4,7 @@ import { button } from "../controls/button.ts";
 import { setTip } from "../controls/tooltip.ts";
 import { arrowTarget, h } from "../dom.ts";
 import { icon } from "../icons/index.ts";
-import { t } from "../state/i18n.ts";
+import { languageCode, t } from "../state/i18n.ts";
 import { schema } from "../state/schema.ts";
 import { account } from "./account.ts";
 
@@ -73,6 +73,13 @@ export function sidebar(app: App) {
   setTip(version, t("tool.Switch Version"));
   const focus = () => buttons.find((item) => item.tabIndex === 0)?.focus();
   const login = account(app, focus);
+  const language = h("select", {
+    attrs: { "aria-label": t("lbl.Language") },
+    onchange: () => app.edit({ Language: language.value }),
+  }, ...schema.languages.map(({ name, code }) => h("option", { attrs: { value: name, selected: code === languageCode() } }, name)));
+  const picker = h("label", { class: "language-picker button ghost" },
+    h("span", { attrs: { "aria-hidden": true } }, languageCode().toUpperCase()), icon("E70D", 12), language);
+  setTip(picker, t("lbl.Language"));
   const element = h(
     "aside",
     { class: "sidebar" },
@@ -85,6 +92,7 @@ export function sidebar(app: App) {
       version,
       button({ glyph: "E895", label: t("tool.Check Updates"), look: "ghost", class: "square update", click: () => app.tool("Check Updates") }),
       button({ text: t("ui.fluxerServer"), glyph: "fluxer", look: "ghost", class: "community", click: () => app.open("community") }),
+      picker,
     ),
   );
 
@@ -127,6 +135,7 @@ export function sidebar(app: App) {
     },
     sync: (counts: Counts) => {
       login.sync();
+      language.disabled = !app.settings.editable;
       for (const { page, item, count, name } of items) {
         const [own] = each("badges", page.key).map((badge) => badge(app));
         const n = own?.count ?? counts.get(page.key) ?? 0;

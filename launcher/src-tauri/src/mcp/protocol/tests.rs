@@ -135,7 +135,7 @@ fn a_session_gets_the_version_it_asks_for_or_the_newest() {
             (version.name(), &result["protocolVersion"]),
             (settled, &settled.into())
         );
-        assert_eq!(result["serverInfo"]["name"], "jaxe");
+        assert_eq!(result["serverInfo"]["name"], "bunt");
         assert_eq!(result["capabilities"], json!({ "tools": {} }));
     }
     let without = request(r#"{"jsonrpc":"2.0","id":0,"method":"initialize"}"#);

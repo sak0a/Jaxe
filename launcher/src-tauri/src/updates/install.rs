@@ -330,7 +330,7 @@ mod tests {
 
         let lock = Lock::take(root).unwrap();
         let error = put_it(&test, &zip, &ui, &|| Ok(())).unwrap_err();
-        assert!(error.starts_with("Another jaxe launcher"), "{error}");
+        assert!(error.starts_with("Another BUNT launcher"), "{error}");
         drop(lock);
         unchanged();
 

@@ -19,7 +19,7 @@ export const preview: PreviewArea = {
     exportBindings: (_, world) => world.job("transfer.exportBindings", async (stage) => void (await tell(stage, text("bindings.done")))),
     importBindings: (_, world) =>
       world.job("transfer.importBindings", async (stage) => {
-        const saved = "Previous bindings saved to C:\\Games\\jaxe\\bin\\bindings-backup-20261224-180000.ini";
+        const saved = "Previous bindings saved to C:\\Games\\BUNT\\bin\\bindings-backup-20261224-180000.ini";
         await tell(stage, text("bindings.done"), text("transfer.engine", saved));
       }),
     profile: (_, world) =>
@@ -30,7 +30,7 @@ export const preview: PreviewArea = {
         if (answer !== 0 && answer !== 1) stage.cancel();
         if (answer === 1 && (await stage.ask({ kind: "warning", lines: [text("portable.confirm")], buttons: yesNo })) !== 0) stage.cancel();
         await stage.pause(400);
-        await tell(stage, text("transfer.done", label, answer === 0 ? "C:\\Games\\my-setup.jaxeprofile" : "C:\\Games\\jaxe\\profile-backups\\0f3a"));
+        await tell(stage, text("transfer.done", label, answer === 0 ? "C:\\Games\\my-setup.jaxeprofile" : "C:\\Games\\BUNT\\profile-backups\\0f3a"));
       }),
     reset: (_, world) =>
       world.job("transfer.reset", async (stage) => {

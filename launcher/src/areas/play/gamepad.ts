@@ -21,8 +21,8 @@ function type(key: string, target: EventTarget | null = focused(), more: Keyboar
 
 /** What Tab stops at, in its order. */
 function stops(): HTMLElement[] {
-  const all = (openDialog() ?? document).querySelectorAll<HTMLElement>("button, input, summary, [tabindex]");
-  return [...all].filter((element) => element.tabIndex >= 0 && !element.matches(":disabled") && element.checkVisibility({ visibilityProperty: true }));
+  const all = (openDialog() ?? document).querySelectorAll<HTMLElement>("button, input, select.home-select, summary, [tabindex]");
+  return [...all].filter((element) => element.tabIndex >= 0 && !element.closest("[inert]") && !element.matches(":disabled") && element.checkVisibility({ visibilityProperty: true }));
 }
 
 /** The first stop of the page or the dialog. */
@@ -50,6 +50,14 @@ function slide(slider: HTMLInputElement, by: 1 | -1): void {
 function sideways(direction: "left" | "right"): void {
   const from = focused();
   if (from instanceof HTMLInputElement && from.type === "range") return slide(from, direction === "right" ? 1 : -1);
+  if (from instanceof HTMLSelectElement && from.matches(".home-select")) {
+    const next = from.selectedIndex + (direction === "right" ? 1 : -1);
+    if (next >= 0 && next < from.options.length) {
+      from.selectedIndex = next;
+      from.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    return;
+  }
   if (type(direction === "left" ? "ArrowLeft" : "ArrowRight") || !from) return;
   // After LB or RB: from the page's name into the page.
   if (direction === "right" && from.closest("nav")) return enter();

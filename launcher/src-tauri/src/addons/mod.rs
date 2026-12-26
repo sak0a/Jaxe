@@ -190,6 +190,8 @@ fn clean_up(base: &Base, now: SystemTime) {
 struct Known {
     /// The key that opens VISE's menu.
     menu_key: String,
+    vise_installed: Option<String>,
+    vise_latest: String,
     mods: Vec<KnownMod>,
     /// The file the player may add as a mod, once it was looked at.
     adding: Option<add::Plan>,
@@ -217,11 +219,14 @@ pub fn refresh(ctx: &Arc<Ctx>) {
     let base = Base::of(ctx);
     let settings = ctx.settings();
     let mods = pins().mods.iter().map(|m| known_mod(&base, m, &settings));
+    let vise_latest = base.session().vise_latest.clone();
     let adding = base.session().adding.as_ref().map(|s| s.plan.clone());
     ctx.fact(
         "addons",
         &Known {
             menu_key: vise_menu::shown(&base),
+            vise_installed: vise::installed(&base),
+            vise_latest,
             mods: mods.collect(),
             adding,
             installed: manage::list(&base),

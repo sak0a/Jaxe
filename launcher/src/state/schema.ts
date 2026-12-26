@@ -45,7 +45,38 @@ interface Schema {
   switches: { name: string; example: string; unset: string; generations?: string[] }[];
 }
 
-export const schema = settings as unknown as Schema;
+// Keep the generated schema shared with Rust intact. Group related controls in the launcher UI.
+export const schema = structuredClone(settings) as unknown as Schema;
+const systemIndex = schema.pages.findIndex(({ key }) => key === "System");
+schema.pages.find(({ key }) => key === "Mods")!.heading = "nav.grpManagement";
+const launcher = schema.pages[systemIndex]!.sections.find((section) => section.title === "Launcher")!;
+const appearance = new Set(["Theme", "Language", "UiScale", "AutoHideHelp"]);
+const appearanceRows = launcher.rows.filter(({ key }) => appearance.has(key));
+launcher.rows = launcher.rows.filter(({ key }) => !appearance.has(key));
+const support = schema.pages.find(({ key }) => key === "Tools")!;
+delete support.heading;
+support.icon = "E9CE";
+schema.pages.splice(systemIndex, 0,
+  { key: "Saves", icon: "E74E", settings: false, sections: [] },
+  { key: "Shaders", icon: "E7B8", settings: false, sections: [] },
+  { key: "Customization", icon: "E790", settings: true, heading: "nav.grpMore",
+    sections: [{ title: "Appearance", rows: appearanceRows }] },
+);
+
+const sections = schema.pages.flatMap((page) => page.sections);
+function moveSetting(key: string, destination: string) {
+  const from = sections.find((section) => section.rows.some((row) => row.key === key));
+  const to = sections.find((section) => section.title === destination);
+  if (!from || !to || from === to) return;
+  const row = from.rows.find((row) => row.key === key)!;
+  from.rows = from.rows.filter((entry) => entry !== row);
+  to.rows = [...to.rows, row];
+}
+moveSetting("AddAutoUpdate", "Mods and content");
+moveSetting("CameraFov", "Camera and picture");
+moveSetting("Anisotropy", "Textures and world");
+moveSetting("D_upscaler_sharpening", "Upscaling");
+
 export const defaults: Readonly<Record<string, string>> = Object.fromEntries(schema.defaults);
 
 export interface Placed {

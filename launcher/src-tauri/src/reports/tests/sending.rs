@@ -283,11 +283,11 @@ fn every_answer_of_the_relay_has_its_result_and_only_a_refused_login_ends() {
     let text = |result| result_text(&result)[0].english();
     assert_eq!(
         text(bad),
-        "Not sent: your tester login has ended. Log in again or log out under Tools > Tester Login, then send again."
+        "Not sent: your tester login has ended. Log in again or log out under Support & Updates > Tester Login, then send again."
     );
     assert_eq!(
         text(Err(LOGIN_ENDED.to_owned())),
-        "Not sent: your tester login has ended, and this PC is logged out now. You can log in again under Tools > Tester Login."
+        "Not sent: your tester login has ended, and this PC is logged out now. You can log in again under Support & Updates > Tester Login."
     );
     let text = result_text(&Err("daily_limit".to_owned()));
     assert!(
@@ -544,7 +544,7 @@ fn giving_up_while_packing_leaves_no_file() {
 #[test]
 fn a_desktop_or_log_that_cannot_be_used_is_told_and_leaves_nothing() {
     use std::os::unix::fs::PermissionsExt;
-    let failed = "Could not save logs. Check free disk space and desktop access, then try Tools > Save Logs again.";
+    let failed = "Could not save logs. Check free disk space and desktop access, then try Support & Updates > Save Logs again.";
     let mode =
         |path: &Path, mode| fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
     let test = private_install("save-readonly");

@@ -60,6 +60,8 @@ export interface Session {
   when: string;
   minutes: number;
   avg: number;
+  peak?: number;
+  samples?: number[];
   /** Null without enough busy places. */
   busy: number | null;
   freezes: number;

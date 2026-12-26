@@ -259,7 +259,14 @@ fn the_same_folders_and_the_same_network_give_the_same_files_and_answers() {
         };
         compare("result", both("rs", &result), both("ps", &theirs["result"]));
         let said = theirs["said"].as_array().unwrap().iter();
-        let said: Vec<_> = said.map(|s| plain_in("ps", s.as_str().unwrap())).collect();
+        // The native launcher moved the same backup action into Saves.
+        let said: Vec<_> = said
+            .map(|s| {
+                plain_in("ps", s.as_str().unwrap())
+                    .replace("(Tools > Save Profiles)", "(Saves > Profiles)")
+                    .replace("Tools > Update VISE", "Mods > Add-ons > Update VISE")
+            })
+            .collect();
         let told: Vec<_> = told.iter().map(|t| plain_in("rs", t)).collect();
         compare("told", json!(told), json!(said));
         if case.call == "vise" {

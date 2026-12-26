@@ -10,7 +10,7 @@ const { preview } = await import("../src/areas/mcp/preview.ts");
 
 const claude = { id: "claude", state: "free", level: null, file: ".claude.json" };
 const codex = { id: "codex", state: "missing", level: null, file: "config.toml" };
-const program = String.raw`C:\My Games\jaxe-launcher.exe`;
+const program = String.raw`C:\My Games\BUNT.exe`;
 const added = (level) => ({ ...claude, state: "added", level });
 
 /** The card with these assistants, and what it asked of the backend. */
@@ -82,7 +82,7 @@ test("the card looks again when the window comes back, and no longer once it is 
   const { app, view, did } = card(claude, codex);
   window.dispatchEvent(new Event("focus"));
   assert.deepEqual(did, [["mcp.look"]]);
-  // Without a jaxe folder the backend has nobody to ask, and would say so in a message.
+  // Without a bunt folder the backend has nobody to ask, and would say so in a message.
   app.settings.state = "none";
   window.dispatchEvent(new Event("focus"));
   assert.equal(did.length, 1);
@@ -108,7 +108,7 @@ test("the part for doing it by hand follows the level and the assistant, and cop
   assert.equal(part.all((e) => e.tag === "pre")[0], kept, "nothing new is drawn for the same text");
   const choose = (value) => part.all((e) => e.dataset.value === value)[0].dispatchEvent(new Event("click"));
   choose("Codex");
-  assert.match(texts()[1], /^\[mcp_servers\.jaxe\]/);
+  assert.match(texts()[1], /^\[mcp_servers\.bunt\]/);
   part.all((e) => e.className?.startsWith("button"))[1].dispatchEvent(new Event("click"));
   await new Promise(setImmediate);
   assert.deepEqual([copied, toasts], [[texts()[1]], ["Copied"]]);
@@ -161,12 +161,12 @@ test("the preview adds, changes and removes like the backend", async () => {
 test("what to add by hand is what the assistants' own commands and files take", () => {
   const texts = (kind, path = program) => snippets(kind, path, "Read").map(({ text }) => text);
   const [command, file] = texts("claude");
-  assert.equal(command, String.raw`claude mcp add --scope user jaxe "--" "C:\My Games\jaxe-launcher.exe" -Mcp Read`);
-  assert.deepEqual(JSON.parse(file), { mcpServers: { jaxe: { type: "stdio", command: program, args: ["-Mcp", "Read"] } } });
+  assert.equal(command, String.raw`claude mcp add --scope user bunt "--" "C:\My Games\BUNT.exe" -Mcp Read`);
+  assert.deepEqual(JSON.parse(file), { mcpServers: { bunt: { type: "stdio", command: program, args: ["-Mcp", "Read"] } } });
   assert.deepEqual(texts("codex"), [
-    String.raw`codex mcp add jaxe "--" "C:\My Games\jaxe-launcher.exe" -Mcp Read`,
-    String.raw`[mcp_servers.jaxe]
-command = 'C:\My Games\jaxe-launcher.exe'
+    String.raw`codex mcp add bunt "--" "C:\My Games\BUNT.exe" -Mcp Read`,
+    String.raw`[mcp_servers.bunt]
+command = 'C:\My Games\BUNT.exe'
 args = ["-Mcp", "Read"]`,
   ]);
   assert.deepEqual(texts("other"), [file, program, "-Mcp Read"]);

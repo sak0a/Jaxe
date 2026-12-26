@@ -301,6 +301,72 @@ fn names(answer: &Value) -> Vec<&str> {
 }
 
 #[test]
+fn layout_scope_only_reads_layouts_and_queues_a_draft() {
+    let install = Install::new("layout", "exit 1");
+    let before = install.ini();
+    let mut server = install.server("Layout");
+    let list = server.ask("tools/list", json!({}));
+    assert_eq!(names(&list), ["get_play_layout", "propose_play_layout"]);
+    for name in ["status", "change_settings", "read_log", "start_game"] {
+        let reply = server.ask("tools/call", json!({"name":name}));
+        assert_eq!(reply["error"]["code"], -32602);
+    }
+    assert!(server.call("get_play_layout", json!({})).is_err());
+    let file = if cfg!(windows) {
+        "jaxe/LocalAppData/BUNT/play-layouts/layouts.json"
+    } else {
+        "Library/Application Support/BUNT/play-layouts/layouts.json"
+    };
+    let tile = json!({"id":"session","size":"full","density":"detailed","when":"after"});
+    install.put(
+        file,
+        json!({"active":"custom","layouts":{"custom":[tile]}}).to_string(),
+    );
+    let read = server.data("get_play_layout", json!({}));
+    assert_eq!(read["tiles"], json!([tile]));
+    let proposal = json!({"name":"Session review","mode":"create","tiles":[tile]});
+    let result = server.data("propose_play_layout", proposal);
+    assert_eq!(result["status"], "awaiting_review");
+    let read = server.data("get_play_layout", json!({}));
+    assert_eq!(read["pending"]["tiles"], json!([tile]));
+    assert_eq!(read["active"], "custom");
+    assert_eq!(read["components"]["info"]["fields"][0], "profile");
+    let info = json!({"id":"widget1","size":"full","density":"standard","when":"always","width":667,"height":184,
+        "component":{"kind":"info","title":"Snapshot","fields":["profile","viseLatest","peak"]}});
+    let graph = json!({"id":"widget2","size":"half","density":"compact","when":"after","component":{"kind":"graph","title":"FPS"}});
+    let toggle = json!({"id":"widget3","size":"half","density":"standard","when":"always",
+        "component":{"kind":"toggle","title":"Traffic","mod":"night-traffic.asi"}});
+    let cards = json!([info, graph, toggle]);
+    let proposal = json!({"mode":"create","name":"Play cards","tiles":cards});
+    assert_eq!(
+        server.data("propose_play_layout", proposal)["status"],
+        "awaiting_review"
+    );
+    for invalid in [
+        json!({"kind":"toggle","title":"Mod","mod":"../other.dll"}),
+        json!({"kind":"toggle","title":"Mod","mod":"test.dll","on":false}),
+        json!({"kind":"info","title":"Bad","fields":["log"]}),
+        json!({"kind":"graph","title":"FPS","script":"x"}),
+    ] {
+        let mut bad = info.clone();
+        bad["component"] = invalid;
+        assert!(
+            server
+                .call(
+                    "propose_play_layout",
+                    json!({"name":"Bad","mode":"create","tiles":[bad]})
+                )
+                .is_err()
+        );
+    }
+    let unchanged = server.data("get_play_layout", json!({}));
+    assert_eq!(unchanged["pending"]["tiles"], cards);
+    assert_eq!(unchanged["tiles"], json!([tile]));
+    assert_eq!(install.ini(), before);
+    assert!(server.end().is_empty());
+}
+
+#[test]
 fn a_client_without_sessions_is_served_from_start_to_end() {
     let install = Install::new("modern", "exit 1");
     let mut server = install.server("Read");
@@ -309,7 +375,7 @@ fn a_client_without_sessions_is_served_from_start_to_end() {
     assert_eq!(result["supportedVersions"], json!(["2026-07-28"]));
     assert_eq!(
         result["_meta"]["io.modelcontextprotocol/serverInfo"]["name"],
-        "jaxe"
+        "bunt"
     );
     let list = server.ask("tools/list", json!({}));
     assert_eq!(names(&list), READ_ONLY);
@@ -352,7 +418,7 @@ fn a_client_with_a_session_is_served_from_start_to_end() {
         };
         let begun = ask(&mut server, 0, "initialize", params);
         assert_eq!(begun["result"]["protocolVersion"], version);
-        assert_eq!(begun["result"]["serverInfo"]["name"], "jaxe");
+        assert_eq!(begun["result"]["serverInfo"]["name"], "bunt");
         server.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }));
         assert_eq!(ask(&mut server, 1, "ping", json!({}))["result"], json!({}));
         let list = ask(&mut server, 2, "tools/list", json!({}));
@@ -557,7 +623,7 @@ fn without_an_install_every_tool_says_so() {
     let mut server = install.server("Play");
     for name in ["status", "change_settings", "start_game"] {
         let why = server.call(name, json!({})).unwrap_err();
-        assert!(why.starts_with("No jaxe install found"), "{why}");
+        assert!(why.starts_with("No BUNT install found"), "{why}");
     }
     server.end();
 }

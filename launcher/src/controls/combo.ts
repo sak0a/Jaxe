@@ -17,6 +17,7 @@ export function combo({ key, choices: first, labelledBy, describedBy, deliberate
   let typed = "";
   let typing: ReturnType<typeof setTimeout> | undefined;
   let popup: HTMLElement | undefined;
+  let anchor: DOMRect | undefined;
   const text = h("span", { class: "combo-text", attrs: { id: newId("value") } });
   const listId = newId("list");
 
@@ -71,10 +72,10 @@ export function combo({ key, choices: first, labelledBy, describedBy, deliberate
     });
     // After the button, so a dialog above the page would not cover it.
     element.after(popup);
-    const box = element.getBoundingClientRect();
-    popup.style.minWidth = `${box.width / pageScale()}px`;
+    anchor = element.getBoundingClientRect();
+    popup.style.minWidth = `${anchor.width / pageScale()}px`;
     popup.showPopover();
-    place(popup, box, 4, TALLEST);
+    place(popup, anchor, 4, TALLEST);
     setAttributes(element, { "aria-expanded": "true", "aria-controls": listId });
     mark(choices.indexOf(value));
     addEventListener("scroll", onScroll, { capture: true, passive: true });
@@ -87,12 +88,16 @@ export function combo({ key, choices: first, labelledBy, describedBy, deliberate
     removeEventListener("resize", close);
     popup.remove();
     popup = undefined;
+    anchor = undefined;
     setAttributes(element, { "aria-expanded": "false", "aria-controls": undefined, "aria-activedescendant": undefined });
   }
 
-  // The list would stay behind when the page under it moves.
+  // A scroll that brought this button into view can arrive after it opened.
+  // Close the list only if the page actually moved away from its anchor.
   function onScroll(event: Event): void {
-    if (event.target !== popup) close();
+    if (!anchor || event.target === popup) return;
+    const now = element.getBoundingClientRect();
+    if (now.top !== anchor.top || now.left !== anchor.left) close();
   }
 
   function choose(at: number): void {
@@ -147,7 +152,12 @@ export function combo({ key, choices: first, labelledBy, describedBy, deliberate
       choices = list;
       value = next;
       stands = profile;
-      text.textContent = choiceWith(key, next, stands);
+      const label = choiceWith(key, next, stands);
+      // Other settings refresh this row too. Keep the accessible label in place.
+      if (text.textContent !== label) {
+        if (text.textContent && element.isConnected) text.replaceChildren(h("span", { class: "combo-change" }, label));
+        else text.textContent = label;
+      }
     },
     enable: (on) => {
       if (!on) close();

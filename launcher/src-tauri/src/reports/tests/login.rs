@@ -125,7 +125,7 @@ fn a_tester_logs_in_and_the_key_stays_in_rust() {
     );
     until("last page", || !last.lock().unwrap().is_empty());
     let last = last.lock().unwrap().clone();
-    assert!(last.starts_with("HTTP/1.1 200 ") && last.contains("Go back to the jaxe launcher"));
+    assert!(last.starts_with("HTTP/1.1 200 ") && last.contains("Go back to the BUNT launcher"));
 
     let pages = pages.lock().unwrap();
     let page = &pages[0];
@@ -273,7 +273,7 @@ fn a_login_the_relay_does_not_take_says_why() {
     let cases = [
         (
             refusal(403, "not_tester"),
-            "You are logged in at Fluxer, but this account does not have the Tester role in the jaxe community.".to_owned(),
+            "You are logged in at Fluxer, but this account does not have the Tester role in the configured Fluxer community.".to_owned(),
         ),
         (refusal(400, "bad_login"), failed("bad_login")),
         (refusal(502, "fluxer_failed"), failed("fluxer_failed")),
@@ -573,7 +573,7 @@ fn a_browser_with_long_headers_gets_in_and_sees_the_page() {
     assert_eq!(saved(&test).0, KEY);
     let answers: Vec<(String, bool)> = answers.into_iter().take(2).collect();
     assert!(answers[0].0.starts_with("HTTP/1.1 404 ") && answers[0].1);
-    assert!(answers[1].0.contains("Go back to the jaxe launcher") && answers[1].1);
+    assert!(answers[1].0.contains("Go back to the BUNT launcher") && answers[1].1);
 }
 
 #[test]

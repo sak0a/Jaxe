@@ -49,7 +49,7 @@
   "controls.move": "Only for this action",
   "controls.both": "Keep both",
   "controls.other": "Another key",
-  "controls.reserved": "{0} also has a function of its own in jaxe: {1}.",
+  "controls.reserved": "{0} also has a function of its own in BUNT: {1}.",
   "controls.reserved.F1": "the performance panel",
   "controls.reserved.F8": "whether the camera turns back behind a car",
   "controls.reserved.F11": "letting go of the mouse",

@@ -67,6 +67,8 @@ export interface InstalledMod {
 }
 
 export interface Addons {
+  viseInstalled?: string | null;
+  viseLatest?: string;
   /** The key that opens VISE's menu. The player can pick another one inside it. */
   menuKey: string;
   /** The community mods. */

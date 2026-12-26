@@ -1,18 +1,14 @@
 import type { App } from "../../app.ts";
 import { button } from "../../controls/button.ts";
-import { h } from "../../dom.ts";
 import { item, itemList, panel } from "../../pages/parts.ts";
 import type { View } from "../../pages/row.ts";
 import { t } from "../../state/i18n.ts";
 import type { Area } from "../area.ts";
-import { hardwareCard } from "../hardware/card.ts";
 import { tuneCard } from "../tune/card.ts";
-import { everydaySection } from "./everyday.ts";
-import { folderCard } from "./folder.ts";
+import { startAssistant } from "./assistant.ts";
+import { layoutLibrary } from "./library.ts";
+import { phaseOf } from "./layout.ts";
 import { startGamepad } from "./gamepad.ts";
-import { profileSection } from "./profiles.ts";
-import { sessionCard } from "./session.ts";
-import { setupsCard } from "./setups.ts";
 
 /** Also what the search shows for it. */
 export function quickSetup(app: App): View {
@@ -28,19 +24,6 @@ export function quickSetup(app: App): View {
   };
 }
 
-/** Two columns where there is room. */
-const columns = (...parts: View[][]): HTMLElement => h("div", { class: "play-columns" }, ...parts.map((views) => h("div", {}, ...views.map((view) => view.element))));
-
-function page(app: App): View {
-  const [folder, hardware, profiles, everyday, quick, session, setups] = [folderCard(app), hardwareCard(app), profileSection(app), everydaySection(app), quickSetup(app), sessionCard(app), setupsCard(app)];
-  const views = [folder, hardware, profiles, everyday, quick, session, setups];
-  return {
-    element: h("div", { class: "play-page" }, columns([folder], [hardware]), profiles.element, everyday.element, columns([quick, session], [setups])),
-    sync: () => views.forEach((view) => view.sync()),
-    close: () => views.forEach((view) => view.close?.()),
-  };
-}
-
 /** Counts the cache and the mods again when that can have changed: Update-Status and where jaxe.ps1 calls it. */
 function watchFiles(app: App, signal: AbortSignal): void {
   const look = (again: boolean) => {
@@ -48,10 +31,12 @@ function watchFiles(app: App, signal: AbortSignal): void {
   };
   let running = app.facts.known.game?.running ?? false;
   addEventListener("focus", () => look(false), { signal });
+  phaseOf(app.facts, running);
   const facts = app.facts.subscribe((name) => {
     if (name !== "game") return;
     const before = running;
     running = app.facts.known.game?.running ?? false;
+    phaseOf(app.facts, running);
     if (before && !running) look(false);
   });
   const jobs = app.jobs.subscribe((news) => {
@@ -61,8 +46,10 @@ function watchFiles(app: App, signal: AbortSignal): void {
 }
 
 export const area: Area = {
-  pages: { Play: page },
+  above: { Customization: [layoutLibrary] },
+  cards: { Customization: layoutLibrary },
   start: (app, signal) => {
+    startAssistant(app, signal);
     watchFiles(app, signal);
     startGamepad(app, signal);
   },

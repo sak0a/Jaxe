@@ -28,9 +28,9 @@
 > [!NOTE]
 > **On Linux?** BUNT packages Windows builds. See [upstream Jaxe for Linux](https://github.com/JaxeMaster/Jaxe/tree/linux/linux) for the Vulkan version.
 
-Jaxe detects your hardware and recommends a starting profile. Tune the picture from the couch, take a second playthrough in a different direction, or turn the busiest street in your game into a repeatable benchmark.
+BUNT detects your hardware and recommends a starting profile. Tune the picture from the couch, take a second playthrough in a different direction, or turn the busiest street in your game into a repeatable benchmark.
 
-## What you can do with Jaxe
+## What you can do with BUNT
 
 | Try this | Where to start |
 | --- | --- |
@@ -58,12 +58,12 @@ If an older update or desktop shortcut still opens `jaxe Launcher.exe`, start `B
 
 Allow extra time on first launch and after driver updates. [Compiling shaders in advance](#shaders) is optional.
 
-![Jaxe Play page showing the game folder picker, detected GPU, recommended profile, quick setup and saved setups](docs/launcher.png)
+![BUNT Play page showing the layout editor with a sample run, an FPS chart and benchmarks](docs/bunt-play.png)
 
-*First launch on sample hardware. **This PC → ReBAR → Details** shows the GPU Jaxe selected and whether it supports direct uploads.*
+*Widget Lab with sample data. Open Play → Edit layout to try presets, resize cards or add a widget. Use Customization to share layouts. The optional [layout assistant](launcher/MCP.md#play-layouts) can propose a draft for your review.*
 
 > [!NOTE]
-> This guide follows the [development version](https://github.com/sak0a/BUNT). Check the version in the sidebar and the [release notes](https://github.com/sak0a/BUNT/releases) if a feature is missing.
+> These menu paths apply to BUNT.exe. BUNT Classic keeps its Tools menu. This guide follows the [development version](https://github.com/sak0a/BUNT). Check the version in the sidebar and the [release notes](https://github.com/sak0a/BUNT/releases) if a feature is missing.
 
 ## Controls
 
@@ -125,13 +125,13 @@ Jaxe keeps up to eight short keyboard presses for 100 ms so a tap between input 
 
 In **F10 → Controls**, highlight an action to see which other actions share its keys. The hints skip intentional default overlaps and separate driving and aircraft contexts. Press **Home** before entering rebind mode to restore just the highlighted action.
 
-Use **Tools → Export Bindings** to create a portable `.ini` file. With the game closed, **Import Bindings** checks the file and backs up the active controls beside the original before replacing them. The same operations are available from the launcher folder with `.\bin\jaxe.exe bindings controls.ini` and `.\bin\jaxe.exe bindings --import controls.ini`. The active file follows `JAXE_MNK_BINDINGS`, then an existing `bindings.ini` beside the engine, then `%LOCALAPPDATA%\jaxe\bindings.ini`.
+Use **Controls → Export Bindings** to create a portable `.ini` file. With the game closed, **Import Bindings** checks the file and backs up the active controls beside the original before replacing them. The same operations are available from the launcher folder with `.\bin\jaxe.exe bindings controls.ini` and `.\bin\jaxe.exe bindings --import controls.ini`. The active file follows `JAXE_MNK_BINDINGS`, then an existing `bindings.ini` beside the engine, then `%LOCALAPPDATA%\jaxe\bindings.ini`.
 
 ## Launcher settings
 
 | Page | What you can change |
 | --- | --- |
-| **Play** | Select a hardware profile, compare runs and save up to five setups. |
+| **Play** | Choose a layout, compare runs, view benchmark history and save up to five game setups. |
 | **Graphics** | Choose a Series X, Series S or PS5 Pro profile. Set resolution, camera FOV, ultrawide output, HDR, V-Sync, frame caps, upscaling, native TAA and memory options. |
 | **Detail** | Adjust traffic, crowds, draw distance, textures, ray-traced shadows, weather and [lens effects](docs/lighting/lens-effects.md). |
 | **Frame generation** | FSR 2×, XeSS 2×–4×, ANR via OptiScaler and AMD-NR up to 6×, depending on hardware. Adjust pacing, target FPS and AMD Anti-Lag 2. |
@@ -139,8 +139,11 @@ Use **Tools → Export Bindings** to create a portable `.ini` file. With the gam
 | **Frame warp** | Update camera turns just before display while keeping the HUD still. Enable **With frame generation** to combine the two. |
 | **Controls** | Mix keyboard, mouse and controller input, switch button icons or enable Steam Controller Support. |
 | **Mods** | Configure VISE, Kerosene, the mods folder and [FasterMP](#mods-and-multiplayer). |
-| **System** | Change language, theme, UI scale, window mode, startup screens, F1 startup and position, shader workers and diagnostics. |
-| **Tools** | [Move your setup](#move-to-another-pc), manage saves and shaders, collect logs or switch versions. |
+| **Saves** | Switch save profiles, import saves and manage backups. |
+| **Shaders** | Compile shaders, repair pipelines and manage caches. |
+| **Customization** | Choose a language, theme and UI scale. Save, import or export [Play layouts](launcher/README.md#customize-play). |
+| **System** | [Move your setup](#move-to-another-pc), configure startup, manage dependencies and reset settings. |
+| **Support & Updates** | Collect logs, check for updates or switch versions. |
 | **Fixes** | Try [Radeon flicker protection](#testing-radeon-lighting-and-shadow-flicker) for one game before saving a change. |
 | **Changelog** | Read about launcher changes. |
 
@@ -164,11 +167,11 @@ On game build **1.0.2.1**, open **Detail → Lighting and shadows**. Set **Shado
 
 **Graphics → Automatic profiles** starts on **Classic**. Existing setups keep their saved choice. Choose **Updated** to try hardware-based resolution, detail and frame cap rules. You can switch back at any time. Both modes keep manual settings.
 
-Saved setups and exported settings remember this choice. Older saved setups and complete exports load with **Classic**. Picking a card under **Play** resets settings that offer **Profile**. Hardware fixes still follow the detected GPU. Keep a copy under **Play → Saved setups** or use **Tools → Export Settings** and **Import Settings**.
+Saved setups and exported settings remember this choice. Older saved setups and complete exports load with **Classic**. Picking a card under **Play** resets settings that offer **Profile**. Hardware fixes still follow the detected GPU. Keep a copy under **Play → Saved setups** or use **System → Export Settings** and **Import Settings**.
 
-- **Tools → Preview Launch** shows the resolved command, game hash, save profile, settings and engine switches. Review which advanced values were applied or overridden. Setup, including package checks, happens before this preview. Cancel to leave the game settings file unchanged and skip launch. For an estimate before device and package checks, run `.\jaxe.ps1 -NoGui -PreviewLaunch`.
-- **Tools → Resume Previous Launch** previews the last regular Play choices for one run with a separate in-game settings file. It keeps your current choices and checks the game, engine, GPU, cache, save profile and advanced overrides. If those changed, use Play again. This restores settings only. Your progress comes from the active save.
-- **Recover after a failed launch.** Leave the launcher open during Play. If a new setup fails before reaching gameplay, Jaxe can offer the last working graphics settings for one launch. Your normal choices stay saved. [How recovery works](#launch-recovery)
+- **Play → Preview Launch** shows the resolved command, game hash, save profile, settings and engine switches. Review which advanced values were applied or overridden. Setup, including package checks, happens before this preview. Cancel to leave the game settings file unchanged and skip launch. For an estimate before device and package checks, run `.\jaxe.ps1 -NoGui -PreviewLaunch`.
+- **Play → Resume Previous Launch** previews the last regular Play choices for one run with a separate in-game settings file. It keeps your current choices and checks the game, engine, GPU, cache, save profile and advanced overrides. If those changed, use Play again. This restores settings only. Your progress comes from the active save.
+- **Recover after a failed launch.** Leave the launcher open during Play. If a new setup fails before reaching gameplay, BUNT can offer the last working graphics settings for one launch. Your normal choices stay saved. [How recovery works](#launch-recovery)
 
 **System → Startup screens** keeps your existing **Intro videos** choice. Choose **Skip** to bypass the movies and, on a fresh profile, the setup menu, photosensitivity warning, privacy notices and terms. You still select your account. Choose **Play** for the game's normal startup.
 
@@ -243,7 +246,7 @@ Open **Neural Rendering → Quick setup** and choose a renderer and preset. **Of
 
 Press **Play** to finish setup. Native Mochi downloads its runtime (119 MB) on request and reuses a compatible local Mochi model. If needed, choose your own `nvngx_dlssnr.dll` (310.9.16 or 310.8.0) so Jaxe can prepare the model locally. Jaxe supplies no model. Skipping setup keeps ordinary upscaling. A manual OptiScaler configuration takes priority.
 
-Use **Tools → Mods and add-ons** for manual downloads. [Approved updates](#updates) download in the background.
+Use **Mods → Add-ons** for manual downloads. [Approved updates](#updates) download in the background.
 
 The detailed **F1** panel shows the native renderer's status, average network GPU time and allocated memory. The time excludes Jaxe's input copy. Neural rendering costs GPU time and can reduce FPS. Select **Off** to disable it on the next launch. If an older profile already says **Off** and still uses the advanced **Neural runtime**, set that to **Off** too.
 
@@ -253,7 +256,7 @@ Native Mochi uses the [vodka-rdna D3D12 wrapper](https://github.com/VGLALALA/vod
 
 **Compile Shaders and Play share one cache.**
 
-- **Tools → Compile Shaders** prepares known shaders and pipelines before you play. You can skip this step. You can keep changing settings while it runs. They apply to the next launch.
+- **Shaders → Compile Shaders** prepares known shaders and pipelines before you play. You can skip this step. You can keep changing settings while it runs. They apply to the next launch.
 - **Play** shows progress while loading cached pipelines. The menu accepts input once the startup queue settles, after 60 seconds without progress, or after two minutes of preparation. If work remains, it continues in the background. New scenes can still require compilation.
 - **System → Shader compiles in play** defaults to **Smooth**. Some objects can appear late while a pipeline builds. One-time effects can still pause the game. **Complete** waits for each missing pipeline, which can cause a hitch.
 
@@ -261,13 +264,13 @@ Both use **System → [Shader build threads](docs/shader-workers.md)**. Leave it
 
 **You can keep the cache when updating.** Jaxe rebuilds affected shaders as needed. On **Play → This PC**, the cache total includes more than shaders. Hover over the size to see shaders, pipelines, decoded game data (`dstorage`) and other files.
 
-To free up space on the current drive, close the game and use **Tools → Shader Cache Folder** to move the whole cache to another drive without recompiling. **Fix Shaders** keeps a backup of the entire cache, so rebuilding can use more space.
+To free up space on the current drive, close the game and use **Shaders → Shader Cache Folder** to move the whole cache to another drive without recompiling. **Fix Shaders** keeps a backup of the entire cache, so rebuilding can use more space.
 
 ### Manage or repair the cache
 
 Close the game and the shader compiler first.
 
-| Under Tools | When to use it |
+| Under Shaders | When to use it |
 | --- | --- |
 | **Shader Archive** | Export translated shaders to a `.jaxeshaders` file. Import your own backup for the same game, engine binary, GPU and driver. Jaxe fills in missing entries and leaves existing files and driver pipelines alone. |
 | **Repair Pipelines** | Check driver cache files and set aside damaged entries for rebuilding. Translated shaders and pipeline lists stay in place. |
@@ -278,20 +281,20 @@ Under **System → Shaders → Shader optimizer**, **Auto** applies two experime
 <details>
 <summary><strong>Check driver files from the command line</strong></summary>
 
-Close the game and compiler. **Tools → Repair Pipelines** checks the lengths and checksums of cached driver blobs. Damaged entries move to adjacent `.damaged` files for rebuilding on demand. Existing backups and unreadable entries are skipped. To preview, run `.\bin\jaxe.exe repair-pipelines` from the launcher folder with the same `JAXE_CACHE_DIR` as Play. Add `--apply` to perform the repair. A driver can still reject an intact blob on load.
+Close the game and compiler. **Shaders → Repair Pipelines** checks the lengths and checksums of cached driver blobs. Damaged entries move to adjacent `.damaged` files for rebuilding on demand. Existing backups and unreadable entries are skipped. To preview, run `.\bin\jaxe.exe repair-pipelines` from the launcher folder with the same `JAXE_CACHE_DIR` as Play. Add `--apply` to perform the repair. A driver can still reject an intact blob on load.
 
 </details>
 
 ## Mods and multiplayer
 
 - **[VISE](https://github.com/letilav0/VISE)** is off by default. Turn it on in **Mods → Mod menu**; it then downloads on demand, for single-player. New profiles and the exact old launcher default move to <kbd>Insert</kbd>. Jaxe keeps customized profiles. Check **Mods → Mod menu** for your key.
-- If another mod uses `bin\xinput1_4.dll` or `bin\vise_core.dll`, Jaxe keeps the unrecognized file and skips VISE. Turn **Mod menu** off to keep using the other loader. To switch to VISE, close the game, move the conflicting file outside `bin` and press **Play** again. Only one loader can use a given filename.
+- If another mod uses `bin\xinput1_4.dll` or `bin\vise_core.dll`, BUNT keeps the unrecognized file and skips VISE. Turn **Mod menu** off to keep using the other loader. To switch to VISE, close the game, move the conflicting file outside `bin` and press **Play** again. Only one loader can use a given filename.
 - **[Story Quicksave](tools/quicksave/README.md)** requires a package with the mod, game version 1.0.2.1, **Mods** on and **Multiplayer** off. Free up both <kbd>F5</kbd> and <kbd>F6</kbd> in VISE to use it. Set `JAXE_QUICKSAVE=0` in Advanced to disable it.
 - **F5 uses the game's autosave slot.** A later autosave can replace it. F6 loads the active slot and can discard progress. Wait for the save confirmation and allow 10 seconds between actions. An early press shows the time left in gameplay.
 - Presses during loading, pauses, cutscenes and transitions are discarded. After returning to gameplay or switching back to the game, release both keys for one second and press again.
-- **Tools → Open VISE Scripts Folder** opens `bin\scripts\` for Luau scripts. **Get Custom Radio** adds a station for your own music and requires VISE.
+- **Mods → Open VISE Scripts Folder** opens `bin\scripts\` for Luau scripts. **Get Custom Radio** adds a station for your own music and requires VISE.
 - **Mods → Mods (mods folder)** loads `.dll` and `.asi` files from `mods\` at startup. Only install mods you trust.
-- **Tools → Mod Order** lists DLLs and ASIs loaded directly by Jaxe. Check the ones to enable, move them with the arrows and enter prerequisite filenames separated by commas. The launcher writes `mods/order.ini`. For example, `map.asi=on,base.dll` requires `base.dll` to load first. Missing, disabled, failed and circular dependencies block their dependents. ViceHook still manages its own plugins.
+- **Mods → Mod Order** lists DLLs and ASIs loaded directly by Jaxe. Check the ones to enable, move them with the arrows and enter prerequisite filenames separated by commas. The launcher writes `mods/order.ini`. For example, `map.asi=on,base.dll` requires `base.dll` to load first. Missing, disabled, failed and circular dependencies block their dependents. ViceHook still manages its own plugins.
 - **Community mods** on the **Mods** page are off by default, except [Prone Firing](https://github.com/StuartVoid/prone-firing) (<kbd>F3</kbd>). It comes preinstalled and works without VISE. The others have an **Install** button. Turn one on and Jaxe downloads it from its author's GitHub release and checks the file. Each has its own **Update** button. **Update community mods by themselves** checks at Play. All of them stay out while **Multiplayer** is on.
 - If Windows reports a security block while fetching a community mod, Jaxe pauses automatic downloads for that mod. Check the affected file in your antivirus history and leave protection on. Once the alert has been resolved, a successful manual **Install** or **Update** clears the pause.
   - Need **Mod menu** (VISE) on: [VI Emotes](https://github.com/skicarver522/VI-Emotes), [The Contractor](https://github.com/ZazaTsar/the-contractor), [Leonida Exchange](https://github.com/Geovannisz/leonida-exchange), [ViceNet](https://github.com/trevaun23/ViceNET), [Vice Hustling](https://github.com/Sylvester404/VICEHUSTLING), [ViceGarage](https://github.com/vicegarage/vicegarage). **If the game saves without ViceGarage, cars and boats kept in its lots are gone for good.** Jaxe asks before it starts without it.
@@ -304,7 +307,7 @@ To join a server, enable both **Mods → Mods (mods folder)** and **Mods → Mul
 
 ## Performance and stutters
 
-**During play**, press **F1** for the full panel. Enable **F10 → HUD → VRAM and streaming history** to see a minute of memory use and pending storage work. Press **Ctrl+F1** at the moment you notice a hitch, even with the panel hidden. After playing, open **Tools → Save Logs** and find the mark in the timeline.
+**During play**, press **F1** for the full panel. Enable **F10 → HUD → VRAM and streaming history** to see a minute of memory use and pending storage work. Press **Ctrl+F1** at the moment you notice a hitch, even with the panel hidden. After playing, open **Support & Updates → Save Logs** and find the mark in the timeline.
 
 After a normal run, **Play → Last session** shows frame rate and the number of frame intervals **≥100 ms / ≥500 ms**. Both totals cover the whole session, including menus and loading. A 600 ms interval adds one to each total. Older engines show the previous estimate of freezes from five-second windows.
 
@@ -344,7 +347,7 @@ When a shader pipeline makes a frame wait, Jaxe can give it priority on the next
 <details>
 <summary><strong>Read frame traces and hitch reports</strong></summary>
 
-Press **Ctrl + F1** when you see or hear a problem. After playing, choose **Tools → Save Logs** and open `timeline-<date>-<time>.txt` in the ZIP. Tell the developer what happened at each mark, for example “mark #2, the road disappeared.” Normal info logging is enough.
+Press **Ctrl + F1** when you see or hear a problem. After playing, choose **Support & Updates → Save Logs** and open `timeline-<date>-<time>.txt` in the ZIP. Tell the developer what happened at each mark, for example “mark #2, the road disappeared.” Normal info logging is enough.
 
 For recurring problems, choose **F10 → HUD → Ctrl+F1 category** and confirm General, Visual, Audio, Stutter, Input or Streaming. The choice lasts until you change it or restart. You can still press **Ctrl + F1** with the HUD hidden. Automatic checks run even if you never press it.
 
@@ -352,13 +355,13 @@ The timeline lists boot milestones, marks, frame spikes, stalls and recognized f
 
 The launcher checks the two newest run logs in the ZIP. For each run with matching events it keeps the latest 24 of each type and the largest logged spike if it fell outside that list. Smaller ZIPs and uploads cover only their included excerpts. If the mark is missing, check the full desktop ZIP.
 
-For more context, use **Tools → Open Logs** and search the matching `run-*.log.err` for `perf log: mark` or `frame spike`. With info logging on, Jaxe starts checking after 12 intervals. It logs the worst interval of at least 50 ms and over twice the recent median, at most once every five seconds.
+For more context, use **Support & Updates → Open Logs** and search the matching `run-*.log.err` for `perf log: mark` or `frame spike`. With info logging on, Jaxe starts checking after 12 intervals. It logs the worst interval of at least 50 ms and over twice the recent median, at most once every five seconds.
 
 Compare the longest on-demand pipeline wait with GPU waits. The waits can overlap, so adding them can overstate the delay. Thread load, clocks, temperatures, memory and system-wide disk reads are nearby samples. Disk activity alone cannot identify the cause.
 
 After the first successful base-frame Present and a frame with at least 500 draws, Jaxe checks for frame starts continuing without a successful Present. It logs one warning per stall after 20 seconds by default. Change the threshold with `JAXE_STALL_S` in seconds. Zero disables the stall watcher. An unchanged picture that keeps presenting successfully can escape this check.
 
-For startup problems, search the run log for `boot stage=`. Times are milliseconds since engine startup. `first_scene` marks the first frame with at least 500 draws. The game may still be loading at that point. **Tools → Open Logs** opens the folder containing `launcher/play-history.csv`. The launcher keeps the latest 20 Play attempts locally, with selected settings, exit code, last observed boot stage, latest FPS sample and hitch counts when available. It excludes this file from Save Logs. Closing the launcher early can leave an entry marked `started`.
+For startup problems, search the run log for `boot stage=`. Times are milliseconds since engine startup. `first_scene` marks the first frame with at least 500 draws. The game may still be loading at that point. **Support & Updates → Open Logs** opens the folder containing `launcher/play-history.csv`. The launcher keeps the latest 20 Play attempts locally, with selected settings, exit code, last observed boot stage, latest FPS sample and hitch counts when available. It excludes this file from Save Logs. Closing the launcher early can leave an entry marked `started`.
 
 With info logging, Jaxe keeps the last eight frame intervals in memory. A **Ctrl + F1** mark, a gap of at least 100 ms, a relative frame spike or a nonzero base Present result saves that context, the triggering interval and the next three to the run log. Search for `frame trace`. Automatic captures are limited to one every five seconds. Manual marks bypass this limit. Nearby captures share rows. Every hitch still counts.
 
@@ -397,7 +400,7 @@ Keep the launcher open during Play. Three distinct log samples with at least 1,5
 
 ## Saves and backups
 
-Use **Tools → Save Profiles** with the game closed. **New** starts empty. **Copy active** copies the current title's saves into a separate profile. **Rename** changes a custom profile's display name. **Select** changes the active profile. Each profile has its own game data and backups. The default profile keeps the original folders.
+Use **Saves → Profiles** with the game closed. **New** starts empty. **Copy active** copies the current title's saves into a separate profile. **Rename** changes a custom profile's display name. **Select** changes the active profile. Each profile has its own game data and backups. The default profile keeps the original folders.
 
 Save first, then use **F10 → Controls → Save profile** to switch by restarting the game. The choice persists across launches. A named profile uses `%LOCALAPPDATA%\jaxe\save-identities` and requires the launcher to manage `JAXE_DATA_DIR`. If a selected folder goes missing, run `.\jaxe.ps1 -SaveIdentity default` with the game closed to return to the original saves.
 
@@ -407,7 +410,7 @@ Select the same game on both PCs. Keep a copy of the originals until you’ve ch
 
 | What to move | How to move it |
 | --- | --- |
-| **Settings and controls** | Close the game and compiler. In **Tools → Portable Profile**, choose **Export**, then **Import** the `.jaxeprofile` on the other PC. It carries supported launcher choices, saved setups, F10 settings, picture presets, HUD layout, bindings from the default files and mod order. Jaxe backs up files it replaces. |
+| **Settings and controls** | Close the game and compiler. In **System → Portable Profile**, choose **Export**, then **Import** the `.jaxeprofile` on the other PC. It carries supported launcher choices, saved setups, F10 settings, picture presets, HUD layout, bindings from the default files and mod order. Jaxe backs up files it replaces. |
 | **Story progress** | Save first. Use **F10 → Controls → Portable save → Export ZIP** and pick a new filename. On the other PC, select the intended save profile before using **Restore ZIP**. Jaxe closes the game for the file picker and restarts it even if you cancel. Restore asks for confirmation, validates the save and backs up the active profile before replacing it. |
 | **Mods and custom files** | Install your [mods](#mods-and-multiplayer) separately. Copy any custom binding files selected with overrides. Game paths, Advanced switches and local history stay on the original PC. |
 
@@ -418,7 +421,7 @@ Jaxe installations under the same Windows account share saves and in-game settin
 > [!WARNING]
 > Close the game in both installations before switching saves. **Import Saves from Other Launchers replaces all current slots.** Jaxe copies the source saves. Later changes stay separate.
 
-- **Tools → Saves → Import Saves from Other Launchers** searches AppData, the game folder and nearby installations. Check the source, date and slots or use **Browse**.
+- **Saves → Import Saves from Other Launchers** searches AppData, the game folder and nearby installations. Check the source, date and slots or use **Browse**.
 - For a ZIP or unpacked save, choose **Import Save** or **Import Save Folder** respectively.
 - If a newer copy of a slot has an incomplete manifest or missing files, Jaxe can use the newest complete version of that slot. The import dialog identifies the recovered slot and version. Keep the original folder and check your progress in **Load Game** before saving again. Older builds sharing the same saves may discard earlier versions.
 - **Restore Save Backup** lists snapshots made before imports and restores, plus the three most recent launch backups.
@@ -441,11 +444,11 @@ If you edit `Extra=` in `jaxe.ini` while the launcher is open, the next save or 
 
 | Component | How it updates |
 | --- | --- |
-| **BUNT** | Both launchers use stable BUNT releases only. Use **Tools → Check Updates** or enable **Check for updates** beside **Play** (off by default). You can install, skip or cancel. If the check fails, Jaxe asks before continuing offline. |
-| **Rendering packages** | Play checks XeSS, ANR FG, AMD-NR Suite, Mochi and AMD-NR Launcher as needed. Your Jaxe build sets the approved versions. Windows BITS downloads updates while you play. A later launch verifies hashes and applies the updates before the game starts. |
-| **Mods** | VISE checks for updates at most once every six hours during normal launches. **Tools** has separate update actions for VISE, Kerosene and FasterMP. |
+| **BUNT** | Both launchers use stable BUNT releases only. Use **Support & Updates → Check Updates** or enable **Check for updates** beside **Play** (off by default). You can install, skip or cancel. If the check fails, BUNT asks before continuing offline. |
+| **Rendering packages** | Play checks XeSS, ANR FG, AMD-NR Suite, Mochi and AMD-NR Launcher as needed. Your BUNT build sets the approved versions. Windows BITS downloads updates while you play. A later launch verifies hashes and applies the updates before the game starts. |
+| **Mods** | VISE checks for updates at most once every six hours during normal launches. **Mods → Add-ons** has separate update actions for VISE, Kerosene and FasterMP. |
 
-**Switch versions or roll back** by closing the game and selecting the sidebar version number or **Tools → Switch Version**. Confirm a stable [release](https://github.com/sak0a/BUNT/releases). Jaxe checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings. Older launchers can use **Check Updates** to get the version picker.
+**Switch versions or roll back** by closing the game and selecting the sidebar version number or **Support & Updates → Switch Version**. Confirm a stable [release](https://github.com/sak0a/BUNT/releases). Jaxe checks the ZIP size and SHA-256, installs in place and restarts, preserving settings, saves and bindings. Older launchers can use **Check Updates** to get the version picker.
 
 ## Troubleshooting
 
@@ -456,16 +459,16 @@ release. A source build produces `target/release/jaxe.exe`. A script looking for
 `victory.exe` targets a different executable. If you have set `JAXE_SHADER_REPLACE`,
 check that it points to the matching replacement shader directory.
 
-**Report shader compilation errors** using **Tools → Save Logs** after a failed
+**Report shader compilation errors** using **Support & Updates → Save Logs** after a failed
 compile. The manual ZIP includes the latest completed attempt's output and exit
 code. Review it before sharing. Automatic game reports exclude these compiler logs.
 
 | Symptom | First thing to try |
 | --- | --- |
 | **Game folder rejected** | Select the directory containing `MicrosoftGame.Config` and the executable it names. Check whether there is another folder inside the one you picked. |
-| **Missing DirectX runtime** | Use **Tools → Update DirectX** to check and repair the DirectX 12 Agility SDK in `bin\D3D12\`. |
+| **Missing DirectX runtime** | Use **System → Update DirectX** to check and repair the DirectX 12 Agility SDK in `bin\D3D12\`. |
 | **Lost signal in fullscreen** | Set **System → Window → Borderless (No Signal fix)**. |
-| **Graphics broke after an update** | Close the game. Try **Tools → Repair Pipelines** first. **Tools → Fix Shaders** moves the whole cache aside so Jaxe can rebuild it. Expect a longer first launch after a full reset. |
+| **Graphics broke after an update** | Close the game. Try **Shaders → Repair Pipelines** first. **Shaders → Fix Shaders** moves the whole cache aside so Jaxe can rebuild it. Expect a longer first launch after a full reset. |
 | **Crashes with add-ons** | Disable the mod menus, multiplayer and **Mods (mods folder)**. Re-enable one at a time to isolate the problem. |
 | **Low FPS or intermittent pauses** | Turn frame generation off and repeat the same route. Compare [F1 readings](#performance-and-stutters) and check **Last session** after exiting. |
 
@@ -503,7 +506,7 @@ On Windows, select the **Newest** engine. In **System → Diagnostics → Advanc
 
 Both RDNA 3 modes use the detected adapter (including RDNA 3.5), keep the cable fade and turn off conservative rasterization for one cable draw type. The indirect mesh guard stays at your chosen setting. Custom shaders take precedence.
 
-Look for `LOD dither disabled` in the log (`6590393ed93ff071` for the dive). Check for abrupt detail changes, overlapping objects and thinner cables while moving. If it hangs again, enable **Crash data** before repeating the same route, then use **Tools → Save Logs**. Note where it happened and which setting you used. Set `JAXE_AMD_LOD_FIX=0` and restart to restore the original fades and cable rendering. Remove the switch to return to automatic selection. No shader cache reset is needed.
+Look for `LOD dither disabled` in the log (`6590393ed93ff071` for the dive). Check for abrupt detail changes, overlapping objects and thinner cables while moving. If it hangs again, enable **Crash data** before repeating the same route, then use **Support & Updates → Save Logs**. Note where it happened and which setting you used. Set `JAXE_AMD_LOD_FIX=0` and restart to restore the original fades and cable rendering. Remove the switch to return to automatic selection. No shader cache reset is needed.
 
 ### Testing a missing red dot on AMD
 
@@ -516,8 +519,8 @@ To compare the same weapon and sight with the relay off, set `JAXE_ASTRA_RETICLE
 ### Report a bug
 
 1. Report BUNT problems to the fork maintainer. Include the version, CPU, RAM, GPU, VRAM, driver and steps to reproduce. Check the upstream build separately before reporting an upstream issue.
-2. Use **Tools → Copy Launch Info** for the profile, resolution, upscaler and switches. Mention active mods and frame generation. For stutters, attach a **Shift + 2** capture of the full F1 panel.
-3. **Tools → Save Logs** saves a full ZIP to your desktop. For large logs, attach the smaller `jaxe-share-*.zip` if available. Review it for private information first. Enable **System → Crash data** or **Debug mode** only when collecting additional diagnostics.
+2. Use **Play → Copy Launch Info** for the profile, resolution, upscaler and switches. Mention active mods and frame generation. For stutters, attach a **Shift + 2** capture of the full F1 panel.
+3. **Support & Updates → Save Logs** saves a full ZIP to your desktop. For large logs, attach the smaller `jaxe-share-*.zip` if available. Review it for private information first. Enable **System → Crash data** or **Debug mode** only when collecting additional diagnostics.
 
 BUNT keeps logs local by default. It has no built-in reporting service or tester login. An explicit HTTPS `JAXE_REPORT_URL` enables ordinary reporting to your own service. Local log export works without a service.
 
@@ -557,9 +560,9 @@ From the repository root, run one command in PowerShell.
 
 Setup requires NSIS 3 on PATH, in its standard location or cached by Tauri. You can also set `MAKENSIS` to the compiler path.
 
-Run `target\package\BUNT-Setup.exe`. Setup installs for the current Windows user. It creates Start menu and desktop links to `BUNT.exe` and registers BUNT in Installed apps. Existing shortcuts are left alone. Choose an empty folder with write access because updates and settings live there. Use Tools → Check Updates to upgrade. Close BUNT and the game before uninstalling. Setup removes packaged files and leaves player settings and other new files behind.
+Run `target\package\BUNT-Setup.exe`. Setup installs for the current Windows user. It creates Start menu and desktop links to `BUNT.exe` and registers BUNT in Installed apps. Existing shortcuts are left alone. Choose an empty folder with write access because updates and settings live there. Use Support & Updates → Check Updates to upgrade. Close BUNT and the game before uninstalling. Setup removes packaged files and leaves player settings and other new files behind.
 
-For a portable copy, extract `target\package\BUNT-Windows.zip` into a fresh folder. **Tools → Create Desktop Shortcut** points to `BUNT.exe`. Open `BUNT Classic.cmd` for the classic window. Keep `jaxe Launcher.cmd` for updater fallback and `bin/jaxe.exe` for mod and graphics profile compatibility.
+For a portable copy, extract `target\package\BUNT-Windows.zip` into a fresh folder. **System → Create Desktop Shortcut** points to `BUNT.exe`. Open `BUNT Classic.cmd` for the classic window. Keep `jaxe Launcher.cmd` for updater fallback and `bin/jaxe.exe` for mod and graphics profile compatibility.
 
 [The build script](tools/build_windows.py) installs the locked frontend dependencies, checks the generated launcher data, builds the engine, shaders and Tauri app from this checkout, then exports the PowerShell script. It checks the ZIP by extracting it before replacing the previous output and writes a `.sha256` file beside it.
 

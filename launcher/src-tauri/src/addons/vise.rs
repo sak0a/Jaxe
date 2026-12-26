@@ -91,12 +91,17 @@ fn fetch_pinned(web: &dyn Web, ui: &dyn Ui, pin: &Pin) -> Found {
 
 /// `$ViseFetch` for the newest release, checked against that release's `SHA256SUMS.txt`. It is only fetched when it is
 /// not the one that is installed.
-fn fetch_newest(web: &dyn Web, ui: &dyn Ui, have: Option<&str>) -> Found {
+fn fetch_newest(base: &Base, ui: &dyn Ui, have: Option<&str>) -> Found {
+    let web = &*base.web;
     let release = match newest_release(web) {
         Ok(release) => release,
         Err(e) => return Found::Failed(why(e.into())),
     };
     let tag = release.tag_name.clone();
+    // Only the existing release check writes this cache. Opening Play never starts a download.
+    if tag.len() <= 80 && !tag.chars().any(char::is_control) {
+        base.session().vise_latest.clone_from(&tag);
+    }
     if have.is_some_and(|have| !have.is_empty() && have.eq_ignore_ascii_case(&tag)) {
         return Found::Current;
     }
@@ -208,8 +213,8 @@ fn look_for_newer(base: &Base, ui: &dyn Ui) -> Done {
     let mut found = if held {
         fetch_instead(base.web.clone(), ui)?
     } else {
-        let (web, have) = (base.web.clone(), have.clone());
-        limited(ui, 45, move |ui| fetch_newest(&*web, ui, have.as_deref()))?
+        let (base, have) = (base.clone(), have.clone());
+        limited(ui, 45, move |ui| fetch_newest(&base, ui, have.as_deref()))?
     };
     if matches!(&found, Some(Found::New { tag, .. }) if is_held_back(tag)) {
         found = match &have {
