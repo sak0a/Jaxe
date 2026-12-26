@@ -51,11 +51,13 @@ class WindowsPackage(unittest.TestCase):
         return self.root / "target/package" / name
 
     def test_cargo_target_and_separate_launcher_outputs(self):
-        target = self.root / "build output"
+        target = self.root / "target" / ".." / "build output"
         triple = "x86_64-pc-windows-msvc"
         with patch.dict(build.os.environ, CARGO_TARGET_DIR=str(target), CARGO_BUILD_TARGET=triple), \
                 patch.object(build.subprocess, "run") as run:
             engine, ui = build.build_programs(self.root)
+        # Cargo receives the resolved path, including any expanded Windows short names.
+        target = self.root.resolve() / "build output"
         self.assertEqual(engine, target / triple / "release")
         self.assertEqual(ui, target / "launcher" / triple / "release/jaxe-launcher.exe")
         self.assertEqual(run.call_args_list[2].kwargs["env"]["CARGO_TARGET_DIR"], str(target))
