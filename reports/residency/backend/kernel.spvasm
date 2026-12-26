@@ -1,0 +1,42 @@
+OpCapability Shader
+OpMemoryModel Logical GLSL450
+OpEntryPoint GLCompute %main "main" %global %local %src %dst
+OpExecutionMode %main LocalSize 64 1 1
+OpDecorate %global BuiltIn GlobalInvocationId
+OpDecorate %local BuiltIn LocalInvocationId
+OpDecorate %words ArrayStride 4
+OpMemberDecorate %buffer 0 Offset 0
+OpDecorate %buffer Block
+OpDecorate %src DescriptorSet 0
+OpDecorate %src Binding 1
+OpDecorate %src NonWritable
+OpDecorate %dst DescriptorSet 0
+OpDecorate %dst Binding 2
+OpDecorate %dst NonReadable
+%void = OpTypeVoid
+%uint = OpTypeInt 32 0
+%vec = OpTypeVector %uint 3
+%vecin = OpTypePointer Input %vec
+%words = OpTypeRuntimeArray %uint
+%buffer = OpTypeStruct %words
+%storage = OpTypePointer StorageBuffer %buffer
+%pointer = OpTypePointer StorageBuffer %uint
+%fn = OpTypeFunction %void
+@CONSTANTS@
+%global = OpVariable %vecin Input
+%local = OpVariable %vecin Input
+%src = OpVariable %storage StorageBuffer
+%dst = OpVariable %storage StorageBuffer
+%main = OpFunction %void None %fn
+%start = OpLabel
+%gid = OpLoad %vec %global
+%lid = OpLoad %vec %local
+%index = OpCompositeExtract %uint %gid 0
+%lane = OpCompositeExtract %uint %lid 0
+%in = OpAccessChain %pointer %src %c0 %index
+%data = OpLoad %uint %in
+@BODY@
+%out = OpAccessChain %pointer %dst %c0 %index
+OpStore %out @RESULT@
+OpReturn
+OpFunctionEnd
