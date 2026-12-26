@@ -692,15 +692,18 @@ fn submit_cut(this: This, lists: &[This]) {
                     pq.push(this as usize);
                 }
             }
-        } else if !crate::host::sendprep::execute(host, &lists[..first], to, this as usize) {
-            // Not mergeable (merging off, or `JAXE_MERGE_CUT_FIRST=0` with
-            // cuts present): any pending must go first so ordering holds.
-            if stats {
-                SUBMIT_STATS[3].fetch_add(1, Ordering::Relaxed);
-            }
+        } else {
+            // With JAXE_MERGE_CUT_FIRST=0 an earlier submission can still
+            // be pending. Send it before sendprep plans or sends the first
+            // part of this cut, even in report mode.
             flush_pending_why(this, FlushWhy::NewSubmission);
-            let (taken, order) = crate::list::detach(&lists[..first]);
-            host.execute_late(taken, order, to, [0; 2]);
+            if !crate::host::sendprep::execute(host, &lists[..first], to, this as usize) {
+                if stats {
+                    SUBMIT_STATS[3].fetch_add(1, Ordering::Relaxed);
+                }
+                let (taken, order) = crate::list::detach(&lists[..first]);
+                host.execute_late(taken, order, to, [0; 2]);
+            }
         }
     } else if first > 0 {
         let now: Vec<_> = lists[..first]
