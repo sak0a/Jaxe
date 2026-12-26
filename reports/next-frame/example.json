@@ -1,0 +1,9 @@
+[
+  {"name":"prepare commands","lane":"render","kind":"cpu","ms":2.0},
+  {"name":"fill buffer","lane":"worker","kind":"cpu","ms":1.0},
+  {"name":"transfer","lane":"dma","kind":"upload","ms":2.0,"after":["fill buffer"]},
+  {"name":"depth","lane":"graphics","kind":"raster","ms":2.5,"after":["prepare commands"]},
+  {"name":"light","lane":"graphics","kind":"lighting","ms":4.5,"after":["transfer"]},
+  {"name":"unpack result","lane":"dma","kind":"readback","ms":0.5,"after":["light"]},
+  {"name":"consume","lane":"render","kind":"cpu","ms":0.5,"after":["unpack result"]}
+]
