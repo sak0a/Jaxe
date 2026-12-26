@@ -3802,7 +3802,11 @@ impl Shadow {
         if self.watched.load(Ordering::Relaxed) != NOT_WATCHED {
             #[cfg(feature = "diagnostics")]
             let asking = std::time::Instant::now();
-            if let Some((now, written)) = crate::watch::writes(from, to) {
+            let skip = to - from >= PAGE * cold_skip::CHUNK_PAGES && cold_skip_now();
+            let mut marks = Vec::new();
+            if let Some((now, written)) =
+                crate::watch::writes_with_chunks(from, to, skip.then_some(&mut marks))
+            {
                 self.watched.store(1, Ordering::Relaxed);
                 #[cfg(feature = "diagnostics")]
                 {
@@ -3811,12 +3815,7 @@ impl Shadow {
                     crate::regions::asked(from, us);
                     crate::askwhy::asked(from, to, us);
                 }
-                let chunk_marks = if cold_skip_now() {
-                    crate::watch::chunk_marks_for(from, to)
-                } else {
-                    Vec::new()
-                };
-                let copied = self.copy_stale(from, to, now, &written, &chunk_marks);
+                let copied = self.copy_stale(from, to, now, &written, skip.then_some(&marks));
                 #[cfg(feature = "diagnostics")]
                 {
                     use crate::copystat::{C, add};
@@ -3850,19 +3849,23 @@ impl Shadow {
         to: usize,
         now: u64,
         written: &[(usize, u64)],
-        chunk_marks: &[(usize, u64)],
+        chunk_marks: Option<&[(usize, u64)]>,
     ) -> usize {
         let base = self.start as usize / PAGE;
         let mut copied = self.copied.lock().unwrap_or_else(|e| e.into_inner());
-        let mut verified = self.verified.lock().unwrap_or_else(|e| e.into_inner());
+        // None means skipping is disabled. An empty snapshot means no writes.
+        let mut verified = chunk_marks.map(|_| self.verified.lock().unwrap_or_else(|e| e.into_inner()));
         let mut writes = written.iter().peekable();
-        let mut marks = chunk_marks.iter().peekable();
+        let mut marks = chunk_marks.unwrap_or_default().iter().peekable();
         let (mut bytes, mut run) = (0, None::<usize>);
         let last = (to - 1) / PAGE;
         let chunk_pages = cold_skip::CHUNK_PAGES;
-        let last_chunk = last / chunk_pages;
-        if verified.len() <= last_chunk {
-            verified.resize(last_chunk + 1, 0);
+        let first_chunk = base / chunk_pages;
+        let count = last / chunk_pages + 1 - first_chunk;
+        if let Some(v) = &mut verified
+            && v.len() < count
+        {
+            v.resize(count, 0);
         }
         let mut page = from / PAGE;
         while page <= last {
@@ -3879,13 +3882,16 @@ impl Shadow {
             let chunk_lo = chunk * chunk_pages * PAGE;
             let chunk_hi = (chunk + 1) * chunk_pages * PAGE;
             let whole = chunk_lo >= from && chunk_hi <= to;
-            if whole && chunk_mark < verified[chunk] {
-                // Nothing written in this chunk since it was left fresh.
+            let slot = chunk - first_chunk;
+            if whole && verified.as_ref().is_some_and(|v| chunk_mark < v[slot]) {
+                // Stop the previous run before the clean chunk, and advance
+                // past any historical writes in it along with its pages.
+                if let Some(first) = run.take() {
+                    bytes += self.copy((first * PAGE).max(from), chunk_lo);
+                }
                 cold_skip_counted(0, chunk_pages as u64);
                 page = (chunk + 1) * chunk_pages;
-                if let Some(first) = run.take() {
-                    bytes += self.copy((first * PAGE).max(from), (page * PAGE).min(to));
-                }
+                while writes.next_if(|&&(p, _)| p < page).is_some() {}
                 continue;
             }
             let chunk_end = ((chunk + 1) * chunk_pages).min(last + 1);
@@ -3926,8 +3932,8 @@ impl Shadow {
                 cold_skip_counted(1, 0);
                 page += 1;
             }
-            if all_fresh {
-                verified[chunk] = chunk_mark + 1;
+            if all_fresh && let Some(v) = &mut verified {
+                v[slot] = chunk_mark.saturating_add(1);
             }
         }
         if let Some(first) = run {

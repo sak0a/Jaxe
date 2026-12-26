@@ -402,14 +402,45 @@ fn retained_inputs_require_clean_protected_pages_and_no_new_write() {
     assert!(!static_clean(7, &[(9, u64::MAX, 1)], &written, &both, &both));
 }
 
-/// The chunk marks of `[start, end)` (page range) for
-/// [`crate::shadow::cold_skip`]: `(chunk number, asking)` in chunk order.
-pub(crate) fn chunk_marks_for(first: usize, last: usize) -> Vec<(usize, u64)> {
+/// Snapshot both maps while the same journal lock is held. A later write's
+/// chunk mark must never certify an earlier list of written pages.
+fn snapshot(
+    j: &Journal,
+    first: usize,
+    last: usize,
+    marks: Option<&mut Vec<(usize, u64)>>,
+) -> Vec<(usize, u64)> {
     use crate::shadow::cold_skip::CHUNK_PAGES;
-    let j = journal();
-    let lo = first / CHUNK_PAGES;
-    let hi = (last + 1).div_ceil(CHUNK_PAGES);
-    j.chunk_marks.range(lo..hi).map(|(&c, &m)| (c, m)).collect()
+    if let Some(marks) = marks {
+        let chunks = first / CHUNK_PAGES..last.div_ceil(CHUNK_PAGES);
+        marks.extend(j.chunk_marks.range(chunks).map(|(&c, &m)| (c, m)));
+    }
+    j.written.range(first..last).map(|(&p, &w)| (p, w)).collect()
+}
+
+#[test]
+fn snapshot_uses_page_units_and_an_exclusive_end_for_high_chunks() {
+    use crate::shadow::cold_skip::CHUNK_PAGES;
+    let first = (64usize << 30) / PAGE;
+    let next = first + CHUNK_PAGES;
+    let chunk = first / CHUNK_PAGES;
+    let j = Journal {
+        asked: 11,
+        written: BTreeMap::from([(next - 1, 7), (next, 11)]),
+        chunk_marks: BTreeMap::from([(chunk, 7), (chunk + 1, 11)]),
+        found: Vec::new(),
+        ahead: Vec::new(),
+        ahead_asked: 0,
+        kept: false,
+    };
+    let mut marks = Vec::new();
+    assert_eq!(snapshot(&j, first, next, Some(&mut marks)), [(next - 1, 7)]);
+    assert_eq!(marks, [(chunk, 7)]);
+    // The subrange still gets every write when chunk skipping is off.
+    assert_eq!(snapshot(&j, next - 1, next + 1, None), [(next - 1, 7), (next, 11)]);
+    marks.clear();
+    assert!(snapshot(&j, first - 1, first, Some(&mut marks)).is_empty());
+    assert!(marks.is_empty());
 }
 
 /// The pages of `[start, end)` (whole pages) as last written, for pages
@@ -418,6 +449,16 @@ pub(crate) fn chunk_marks_for(first: usize, last: usize) -> Vec<(usize, u64)> {
 /// kernel just reported. `None` if the memory is neither write-watched nor
 /// view memory, which is guarded.
 pub(crate) fn writes(start: usize, end: usize) -> Option<(u64, Vec<(usize, u64)>)> {
+    writes_with_chunks(start, end, None)
+}
+
+/// Like [`writes`], optionally filling an empty list with the corresponding
+/// `(chunk number, last write)` pairs in chunk order.
+pub(crate) fn writes_with_chunks(
+    start: usize,
+    end: usize,
+    marks: Option<&mut Vec<(usize, u64)>>,
+) -> Option<(u64, Vec<(usize, u64)>)> {
     let _zone = jaxe_tracy::zone_fine!("write watch: writes in a range");
     use windows_sys::Win32::System::Memory::GetWriteWatch;
     const WRITE_WATCH_FLAG_RESET: u32 = 1;
@@ -426,13 +467,7 @@ pub(crate) fn writes(start: usize, end: usize) -> Option<(u64, Vec<(usize, u64)>
     let j = &mut *j;
     // Asked ahead with the submission's other ranges: the journal has it.
     if j.ahead.iter().any(|&(a, b)| a <= first && last <= b) {
-        return Some((
-            j.ahead_asked,
-            j.written
-                .range(first..last)
-                .map(|(&p, &w)| (p, w))
-                .collect(),
-        ));
+        return Some((j.ahead_asked, snapshot(j, first, last, marks)));
     }
     let mut count = (last - first) * PAGE / KERNEL_PAGE;
     j.found.resize(count.max(j.found.len()), 0);
@@ -509,13 +544,7 @@ pub(crate) fn writes(start: usize, end: usize) -> Option<(u64, Vec<(usize, u64)>
             j.chunk_marks.insert(page / crate::shadow::cold_skip::CHUNK_PAGES, now);
         }
     }
-    Some((
-        now,
-        j.written
-            .range(first..last)
-            .map(|(&p, &w)| (p, w))
-            .collect(),
-    ))
+    Some((now, snapshot(j, first, last, marks)))
 }
 
 /// Guarded blocks of view memory.
