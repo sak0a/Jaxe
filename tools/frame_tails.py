@@ -11,6 +11,7 @@ import json
 import math
 import re
 import sys
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -22,8 +23,13 @@ STAGES = ("lock", "plan", "blocked", "sweep", "begin", "ask_once", "steps", "pre
 # The signals of Sample::attribution in crates/jaxe-gpu/src/frame_trace.rs and the trace field of each.
 SIGNALS = (("cpu_prepare", "prepare_us"), ("gpu_wait", "gpu_wait_us"), ("compilation", "pipeline_max_us"),
            ("streaming", "residency_us"), ("present", "present_us"))
-# Lines an event writes once. Periodic reports sit beside every frame and separate nothing.
+# Lines that each report one event. Periodic reports sit beside every frame and separate nothing.
 EVENTS = ("slow submission begin", "slow storage request", "frame spike")
+# The slowest request since the last five-second storage report, logged with that report. Its time
+# places it beside no frame, so a run counts it and no frame takes it.
+LATE = ("slow storage request",)
+# The engine writes its log to stderr. The launcher keeps it as run-<stamp>.log.err in the install's logs.
+LOGS = ("stderr.log", "stdout.log", "run-*.log", "run-*.log.err")
 # One-second figures of the perf CSV kept beside a frame that has no trace row.
 SECOND = ("preparing_ms", "gpu_wait_ms", "copy_ms", "dropped", "process_cpu_pct", "submit_pct",
           "pipelines_making", "vram_used_mb", "vram_budget_mb", "pc_free_mb", "card_busy_pct")
@@ -35,6 +41,7 @@ TRIM_MS = 5000  # as the checker: the first five seconds of a lap are not scored
 JOIN_MS = 1500  # a trace row is logged just after its frame; the CSV places a frame within 125 ms
 LINE = re.compile(r"(\S+)\s+(ERROR|WARN|INFO|DEBUG|TRACE) (.*)")
 ANSI = re.compile(r"\x1b\[[\d;]*m")
+SPIKE_FRAME = re.compile(r" frame=(\d+)\s*$")
 
 
 def require(ok, message):
@@ -82,9 +89,10 @@ def course(text):
                 laps=laps), notes
 
 
-def intervals(text, laps):
+def intervals(text, laps, edges=None):
     """Each present interval of the scored rows as (us, end ms, lap, second), the seconds' figures,
-    counts, and the time each lap's scored rows span."""
+    counts with the first and last row's time, and the time each lap's scored rows span.
+    Keep excluded frames, including the first row, in edges for trace matching only."""
     rows = csv.DictReader(io.StringIO(text), strict=True)
     require({"unix_ms", "present_us"} <= set(rows.fieldnames or ()),
             "need the original perf CSV with unix_ms and present_us")
@@ -93,11 +101,21 @@ def intervals(text, laps):
     for row in rows:
         require(None not in row and None not in row.values(), "incomplete CSV row")
         now, misses = int(row["unix_ms"]), number(row.get("shader_cache_misses"))
-        if previous is not None:
+        values = [int(x) for x in row["present_us"].split()]
+        require(all(v > 0 for v in values), "invalid present interval")
+        lap = next((n for n, start, end in laps
+                    if previous is not None and previous >= start + TRIM_MS and now <= end), None)
+        if lap is not None or edges is not None:
+            # The row is written at its last present. Walk back from there.
+            at, placed = float(now), []
+            for us in reversed(values):
+                placed.append((us, at, lap, len(seconds)))
+                at -= us / 1000
+            (frames if lap is not None else edges).extend(reversed(placed))
+        if previous is None:
+            stats["first_ms"] = now
+        else:
             require(now > previous, "CSV timestamps are not increasing")
-            values = [int(x) for x in row["present_us"].split()]
-            require(all(v > 0 for v in values), "invalid present interval")
-            lap = next((n for n, start, end in laps if previous >= start + TRIM_MS and now <= end), None)
             if lap is None:
                 if values and any(previous < end and now > start for _, start, end in laps):
                     stats["edge_rows"] += 1
@@ -113,15 +131,19 @@ def intervals(text, laps):
                 making = int(second.get("pipelines_making") or 0)
                 stats["pipelines_peak"] = max(stats["pipelines_peak"], making)
                 second["fps"] = number(row.get("fps"))
-                # The row is written at its last present. Walk back from there.
-                at, placed = float(now), []
-                for us in reversed(values):
-                    placed.append((us, at, lap, len(seconds)))
-                    at -= us / 1000
-                frames.extend(reversed(placed))
                 seconds.append(second)
+            else:
+                stats["empty_rows"] += 1
+            # The checker counts shader activity in every row that overlaps the scored window, so also
+            # in the rows across its ends, which are not scored here.
+            if lap is None and any(previous < end and now > start + TRIM_MS for _, start, end in laps):
+                if misses is not None and misses_before is not None:
+                    stats["boundary_new_shader_misses"] += max(0, misses - misses_before)
+                stats["boundary_pipelines_peak"] = max(stats["boundary_pipelines_peak"],
+                                                       int(number(row.get("pipelines_making")) or 0))
         previous, misses_before = now, misses
     require(frames, "the perf CSV has no complete row inside a lap")
+    stats["last_ms"] = previous
     return frames, seconds, stats, spans
 
 
@@ -157,8 +179,8 @@ def measure(samples, rates=()):
     return dict(out, lows=lows)
 
 
-def events(text, begin, end):
-    """Trace rows and one-off clue lines whose log time lies between begin and end ms."""
+def events(text, begin, end, trace_span=None):
+    """Clues in the lap window, later numbered spikes and trace rows over the CSV timeline."""
     rows, clues = [], []
     for line in text.splitlines():
         found = LINE.match(ANSI.sub("", line))
@@ -168,16 +190,27 @@ def events(text, begin, end):
             at = datetime.fromisoformat(found[1].replace("Z", "+00:00"))
         except ValueError:
             continue
-        if at.tzinfo is None or not begin <= (ms := at.timestamp() * 1000) <= end:
+        if at.tzinfo is None:
             continue
+        ms = at.timestamp() * 1000
         level, rest = found[2], found[3]
-        target, _, message = rest.partition(": ")
-        if ": frame trace " in rest:
+        target, separator, message = rest.partition(": ")
+        if not separator or not re.fullmatch(r"[\w.-]+(?:::[\w.-]+)*", target):
+            # A malformed target can contain the message itself, including private paths.
+            target, message = "", rest
+        in_window = begin <= ms <= end
+        if level == "INFO" and message.startswith("frame trace "):
+            if not in_window and not (trace_span and trace_span[0] < ms <= trace_span[1]):
+                continue
             row = {k: int(v) for k, v in re.findall(r"\b(\w+)=(\d+)(?=\s|$)", rest)}
             stages = re.search(r"stages_us=\[([\d, ]+)\]", rest)
-            if "interval_us" in row:
+            if "interval_us" in row and all(key in row for _, key in SIGNALS):
                 row["stages"] = [int(x) for x in stages[1].split(",")] if stages else []
                 rows.append(dict(row, at_ms=ms))
+        elif not in_window:
+            if (ms > end and level == "INFO" and message.startswith("frame spike ")
+                    and SPIKE_FRAME.search(message)):
+                clues.append((ms, "frame spike", target, message))
         elif level in ("WARN", "ERROR"):
             clues.append((ms, level.lower(), target, message))
         elif kind := next((k for k in EVENTS if f": {k} " in rest), None):
@@ -192,19 +225,76 @@ def signal(row):
     return ("unexplained" if us <= second or us < -(-row["interval_us"] // 2) else name), us
 
 
-def join(tail, rows):
-    """Each tail frame, slowest first, takes the unused trace row of its exact interval nearest in time."""
-    waiting = defaultdict(list)
-    for row in rows:
-        waiting[row["interval_us"]].append(row)
+def join(frames, rows, first_ms):
+    """Use a complete FIFO trace when available, otherwise match groups of equal intervals."""
+    # The first CSV row is unscored but can have a trace. Also, the log can outlast the
+    # last flushed CSV row. Check the entire sequence before applying timestamp cutoffs.
+    ordered = sorted(frames, key=lambda f: f[1])
+    trace = sorted(rows, key=lambda r: r["at_ms"])
+    if len(trace) >= len(ordered) and all(
+            us == row["interval_us"] and not row.get("skipped") and abs(at - row["at_ms"]) <= JOIN_MS
+            for (us, at, _, _), row in zip(ordered, trace)):
+        return dict(zip(ordered, trace))
+
+    # A partial log has no reliable starting point. Use only timestamp-bounded CSV rows.
+    by_interval, logged = defaultdict(list), defaultdict(list)
+    for frame in ordered:
+        if frame[1] > first_ms:
+            by_interval[frame[0]].append(frame)
+    for row in trace:
+        if row["at_ms"] > first_ms:
+            logged[row["interval_us"]].append(row)
+    matched = {}
+    for us, same in by_interval.items():
+        if us not in logged:
+            continue
+        ends = [f[1] for f in same]
+        trace = logged[us]
+        times = [r["at_ms"] for r in trace]
+        # Split at disjoint time windows. Even a whole lap of identical intervals needs only
+        # a linear walk and binary searches, never a table of every frame against every row.
+        start = 0
+        for stop, at in enumerate(ends, 1):
+            if stop < len(ends) and ends[stop] - at <= 2 * JOIN_MS:
+                continue
+            left = bisect_left(times, ends[start] - JOIN_MS)
+            right = bisect_right(times, at + JOIN_MS)
+            # The trace writer is FIFO. Nearest-time matching can swap two delayed rows.
+            if right - left == stop - start and all(
+                    abs(a - b) <= JOIN_MS for a, b in zip(ends[start:stop], times[left:right])):
+                matched.update(zip(same[start:stop], trace[left:right]))
+            else:
+                # With missing or extra rows keep only unique matches at the CSV's ms precision.
+                # Even an on-time row may belong to a preceding untraced frame logged late.
+                unresolved = -math.inf
+                for i in range(start, stop):
+                    j = bisect_left(times, ends[i] - 1)
+                    if (bisect_right(times, ends[i] + 1) == j + 1
+                            and times[j] - unresolved > JOIN_MS
+                            and bisect_right(ends, times[j] + 1) - bisect_left(ends, times[j] - 1) == 1):
+                        matched[same[i]] = trace[j]
+                    else:
+                        unresolved = ends[i]
+            start = stop
+    return matched
+
+
+def claim(tail, clues):
+    """Each frame spike line that names the frame of a joined trace row, as {clue index: that tail frame}."""
+    # Inferred from the engine source, not yet confirmed on a capture: both lines carry the same frame count.
+    numbered = defaultdict(list)
     for frame in tail:
-        near = [r for r in waiting[frame["us"]] if abs(r["at_ms"] - frame["end_ms"]) <= JOIN_MS]
-        if near:
-            frame["row"] = min(near, key=lambda r: abs(r["at_ms"] - frame["end_ms"]))
-            waiting[frame["us"]].remove(frame["row"])
+        if "frame" in frame.get("row", ()):
+            numbered[frame["row"]["frame"]].append(frame)
+    owners = {}
+    for index, (ms, kind, _, message) in enumerate(clues):
+        named = SPIKE_FRAME.search(message) if kind == "frame spike" else None
+        if named and int(named[1]) in numbered:
+            owners[index] = min(numbered[int(named[1])], key=lambda f: abs(ms - f["end_ms"]))
+    return owners
 
 
-def describe(frame, clues, window_ms, quote):
+def describe(frame, clues, owners, window_ms, quote):
     out = dict(run=frame["run"], lap=frame["lap"], interval_ms=frame["us"] / 1000,
                lap_s=round(frame["lap_s"], 2), distance_m=frame["distance_m"], second=frame["second"])
     row = frame.get("row")
@@ -219,9 +309,11 @@ def describe(frame, clues, window_ms, quote):
     else:
         out["signal"] = None
     begin, end = frame["end_ms"] - frame["us"] / 1000 - window_ms, frame["end_ms"] + window_ms
+    # A spike line can be logged over a second late. One that names a joined frame goes to it alone.
     out["nearby"] = [dict(kind=kind, after_ms=round(ms - frame["end_ms"]), target=target,
                           **({"text": message} if quote else {}))
-                     for ms, kind, target, message in clues if begin <= ms <= end]
+                     for index, (ms, kind, target, message) in enumerate(clues) if kind not in LATE
+                     and (owners[index] is frame if index in owners else begin <= ms <= end)]
     return out
 
 
@@ -232,17 +324,29 @@ def read(folder, window_ms):
     route, notes = course(decode((folder / "tp-log.txt").read_bytes()))
     found = [p for place in places for p in place.glob("perf*.csv")]
     require(len(found) == 1, f"need exactly one perf*.csv, found {len(found)}")
-    frames, seconds, stats, spans = intervals(decode(found[0].read_bytes()), route["laps"])
+    edges = []
+    frames, seconds, stats, spans = intervals(decode(found[0].read_bytes()), route["laps"], edges)
     begin, end = route["laps"][0][1] - window_ms - JOIN_MS, route["laps"][-1][2] + window_ms + JOIN_MS
-    rows, clues = [], []
+    start = min(stats["first_ms"], edges[0][1]) if edges else stats["first_ms"]
+    trace_span = start - JOIN_MS, stats["last_ms"] + JOIN_MS
+    rows, clues, logs = {}, set(), 0
     for place in places:
-        for name in ("stderr.log", "stdout.log", "run-*.log", "run-*.log.err"):
+        for name in LOGS:
             for path in sorted(place.glob(name)):
-                more = events(decode(path.read_bytes()), begin, end)
-                rows += more[0]
-                clues += more[1]
+                content = decode(path.read_bytes())
+                if not content.strip():
+                    continue
+                traced, nearby = events(content, begin, end, trace_span)
+                # A launcher log may also have been copied to stderr.log beside the CSV.
+                for row in traced:
+                    rows[row["at_ms"], row.get("frame"), row["interval_us"]] = row
+                clues.update(nearby)
+                logs += 1
+    candidates = (r for r in rows.values() if trace_span[0] < r["at_ms"] <= trace_span[1])
+    matches = join(frames + edges, candidates, stats["first_ms"]) if rows else {}
+    rows = [r for r in rows.values() if begin <= r["at_ms"] <= end]
     return dict(name=folder.name, route=route, notes=notes, frames=frames, seconds=seconds, stats=stats,
-                spans=spans, rows=rows, clues=sorted(clues))
+                spans=spans, matches=matches, rows=rows, clues=sorted(clues), logs=logs)
 
 
 def tails(run, band):
@@ -252,12 +356,15 @@ def tails(run, band):
     out = []
     for lap, (start, end) in spans.items():
         own = sorted((f for f in run["frames"] if f[2] == lap), reverse=True)
-        for us, at, _, second in own[: share(len(own), permille)]:
+        for source in own[: share(len(own), permille)]:
+            us, at, _, second = source
             part = (at - start) / (end - start)
             out.append(dict(run=run["name"], lap=lap, us=us, end_ms=at, lap_s=(at - start) / 1000,
                             second=run["seconds"][second],
                             distance_m=round(part * run["route"]["length_m"], 1)
                             if run["route"]["timed"] else None))
+            if source in run["matches"]:
+                out[-1]["row"] = run["matches"][source]
     return sorted(out, key=lambda f: -f["us"])
 
 
@@ -278,7 +385,7 @@ def sites(frames, tolerance_m):
         if len(passes) > 1:
             out.append(dict(from_m=group[0]["distance_m"], to_m=group[-1]["distance_m"], passes=passes,
                             frames=len(group), worst_ms=max(f["interval_ms"] for f in group),
-                            signals=dict(Counter(str(f["signal"]) for f in group))))
+                            signals=dict(Counter(f["signal"] or "no trace row" for f in group))))
     return sorted(out, key=lambda s: (-len(s["passes"]), -s["worst_ms"]))
 
 
@@ -337,31 +444,46 @@ def analyse(folders, band="0.1%", tolerance_m=20.0, window_ms=1000, quote=False)
         stats, laps = run["stats"], run["route"]["laps"]
         scored_m += [first["length_m"] * (1 - TRIM_MS / (end - start)) for _, start, end in laps]
         figures = measure([f[0] for f in run["frames"]], [s["fps"] for s in run["seconds"]])
-        inside = sum(any(begin < row["at_ms"] <= end for begin, end in run["spans"].values())
-                     for row in run["rows"])
+        inside = sum(frame in run["matches"] for frame in run["frames"])
         notes = list(run["notes"])
-        if stats["new_shader_misses"] or stats["pipelines_peak"]:
+        if (stats["new_shader_misses"] or stats["pipelines_peak"] or stats["boundary_new_shader_misses"]
+                or stats["boundary_pipelines_peak"]):
             notes.append("pipelines were made during the laps, so the checker refuses this as a warm run")
         if stats["mismatched_rows"]:
             notes.append(f"{stats['mismatched_rows']} rows disagree with their timestamps by over 125 ms; "
                          "frame times near them are unsure")
-        if inside < 0.9 * figures["frames"]:
-            notes.append("the trace covers under 90% of frames (automatic mode or skipped rows); "
-                         "JAXE_FRAME_TRACE=1 on a diagnostic lap records every frame")
+        cut = [f"starts after lap {lap} began" for lap, start, _ in laps if stats["first_ms"] > start]
+        cut += [f"stops before lap {lap} ended" for lap, _, end in laps if stats["last_ms"] < end]
+        if cut:
+            notes.append(f"the CSV {' and '.join(cut)}, so the checker refuses the lap and the figures "
+                         "cover only part of it")
+        if stats["empty_rows"]:
+            notes.append(f"Skipped CSV rows without present intervals ({stats['empty_rows']}). "
+                         "The checker calls such a run invalid.")
+        if not run["logs"]:
+            notes.append(f"no engine log ({', '.join(LOGS)}) with content was found in the folder "
+                         "or its logs subfolder, so no frame has a trace row or a nearby line. The launcher "
+                         "keeps it as logs\\run-<stamp>.log.err in the install folder")
+        elif inside < 0.9 * figures["frames"]:
+            notes.append("the trace covers under 90% of frames (automatic mode, skipped or unmatched rows). "
+                         "Use JAXE_FRAME_TRACE=1 on a separate diagnostic lap")
         report["runs"].append(dict(
             run=run["name"], laps=len(laps), metrics=figures, notes=notes,
             csv=dict(rows=stats["rows"], edge_rows=stats["edge_rows"],
                      edge_max_ms=stats["edge_max_us"] / 1000, mismatched_rows=stats["mismatched_rows"],
-                     new_shader_misses=stats["new_shader_misses"], pipelines_peak=stats["pipelines_peak"]),
-            trace=dict(rows=inside, covers_pct=min(100.0, round(100 * inside / figures["frames"], 1)),
-                       skipped=sum(row.get("skipped", 0) for row in run["rows"])),
+                     new_shader_misses=stats["new_shader_misses"], pipelines_peak=stats["pipelines_peak"],
+                     boundary_new_shader_misses=stats["boundary_new_shader_misses"],
+                     boundary_pipelines_peak=stats["boundary_pipelines_peak"],
+                     empty_rows=stats["empty_rows"]),
+            trace=dict(rows=inside, covers_pct=round(100 * inside / figures["frames"], 1),
+                       skipped=sum(row.get("skipped", 0) for row in run["rows"]), log_files=run["logs"]),
             log=dict(Counter(kind for ms, kind, _, _ in run["clues"]
                              if any(begin < ms <= end for begin, end in run["spans"].values())))))
         wide = tails(run, "1%")
-        join(wide, run["rows"])
+        owners = claim(wide, run["clues"])
         narrow = {(f["lap"], f["end_ms"], f["us"]) for f in tails(run, "0.1%")}
         for frame in wide:
-            out = describe(frame, run["clues"], window_ms, quote)
+            out = describe(frame, run["clues"], owners, window_ms, quote)
             described["1%"].append(out)
             if (frame["lap"], frame["end_ms"], frame["us"]) in narrow:
                 described["0.1%"].append(out)
