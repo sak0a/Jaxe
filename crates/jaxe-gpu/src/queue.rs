@@ -7,6 +7,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use crate::object::{self, E_INVALIDARG, HRESULT, Iid, Object, QUEUE, S_OK, Table, This, guid};
 use crate::resource::PAGEABLE_IIDS;
 
+mod pending;
+
 const QUEUE_IIDS: [Iid; 4] = [
     guid(
         0x0ec870a6,
@@ -165,10 +167,9 @@ fn flush_pending_why(this: This, why: FlushWhy) {
     if !merge_on() || this.is_null() {
         return;
     }
-    let pending = lock(&queue(this).pending).take();
-    let Some(p) = pending else { return };
-    lock(&PENDING_QUEUES).retain(|&q| q != this as usize);
-    flush_taken(p, why);
+    if let Some(p) = pending::take(&PENDING_QUEUES, this as usize, &queue(this).pending) {
+        flush_taken(p, why);
+    }
 }
 
 /// Runs a pending submission already taken off its queue.
@@ -201,21 +202,14 @@ fn flush_all_pending() {
     if !merge_on() {
         return;
     }
-    // Pending queues are tracked in PENDING_QUEUES; flush each. A queue is
-    // taken off that list (with RELEASING held) when it is freed, so every
-    // address here is a live queue.
+    // Addresses in this snapshot can go stale before we get to them.
     let pend = lock(&PENDING_QUEUES).clone();
     for &q in pend.iter() {
-        // Take the pending submission while RELEASING is held and the queue is still listed: a queue
-        // freed since the clone (release() unlists it under RELEASING) is skipped, never touched.
+        // release() needs RELEASING to unlist and free the queue. Once
+        // rechecked, it stays live even after we drop the registry lock.
         let p = {
             let _one = releasing(Releaser::Present);
-            let mut pq = lock(&PENDING_QUEUES);
-            if !pq.contains(&q) {
-                continue;
-            }
-            pq.retain(|&x| x != q);
-            lock(&queue(q as This).pending).take()
+            pending::take_listed(&PENDING_QUEUES, q, || &queue(q as This).pending)
         };
         if let Some(p) = p {
             flush_taken(p, FlushWhy::Present);
