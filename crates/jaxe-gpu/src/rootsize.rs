@@ -35,8 +35,8 @@
 //! fallback (diagnostics). With submissions sent ahead the checks of what
 //! flights in the air may write take the exact ranges as reads of title
 //! memory, as they take plain refreshes (`crate::host`: `blocked_by_steps`,
-//! `stale_under_flights`); they are never done on the card behind the
-//! flights.
+//! `stale_under_flights`). With `JAXE_FORWARD_EXACT=1`, a complete view
+//! from one live, current card copy can instead follow it in queue order.
 //!
 //! What a size cannot cover: memory a shader reaches through a descriptor
 //! table (the title's buffer views there run to the heap's end), through an

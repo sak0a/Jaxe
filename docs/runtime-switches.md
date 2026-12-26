@@ -210,6 +210,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_FOG_TILE_BOUNDS` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_FOLD_BARRIER_LISTS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_FOLD_SENDS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_FORWARD_EXACT` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_FOV_SCALE` | [settings.rs](../crates/jaxe-game/src/settings.rs) |
 | `JAXE_FRAMES_IN_FLIGHT` | [host.rs](../crates/jaxe-gpu/src/host.rs), [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs) |
 | `JAXE_FRAME_FENCES` | [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs) |
