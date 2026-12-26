@@ -174,14 +174,12 @@ pub(crate) struct Translated {
     binding_plan: OnceLock<Arc<host::Plan>>,
     pub(crate) host: jaxe_shader::emit::HostShader,
     pub(crate) used: Vec<jaxe_shader::UsedResource>,
-    /// Whether the shader's code can store to buffer memory ([`stores`]);
-    /// true when its code is not known.
+    /// Whether the shader can store to buffer memory. All three flags are
+    /// conservative when code cannot be decoded (see [`stores::classify`]).
     pub(crate) stores: bool,
-    /// Whether it can store through raw addresses ([`stores_by_address`]);
-    /// true when its code is not known.
+    /// Whether it can store through raw addresses.
     pub(crate) stores_by_address: bool,
-    /// Whether it can store to textures through unordered access
-    /// ([`stores_images`]); true when its code is not known.
+    /// Whether it can store to textures through unordered access.
     pub(crate) stores_images: bool,
     /// A compute program's thread-group size on the console (`numthreads`;
     /// a host group runs one console group, whatever its own size).
@@ -541,9 +539,7 @@ pub(super) fn native_half(
     programs: Vec<jaxe_shader::NativeProgram>,
 ) -> Translated {
     use jaxe_shader::HwStage;
-    let stores = programs.is_empty() || programs.iter().any(stores);
-    let stores_by_address = programs.is_empty() || programs.iter().any(stores_by_address);
-    let stores_images = programs.is_empty() || programs.iter().any(stores_images);
+    let writes = stores::classify(&programs);
     let threads = programs.iter().find_map(|p| match p.io {
         jaxe_shader::native::StageIo::Cs(cs) => Some(cs.threads),
         _ => None,
@@ -562,9 +558,9 @@ pub(super) fn native_half(
         binding_plan: OnceLock::new(),
         host,
         used,
-        stores,
-        stores_by_address,
-        stores_images,
+        stores: writes.buffers,
+        stores_by_address: writes.by_address,
+        stores_images: writes.images,
         threads,
         replaced: false,
     }
@@ -593,71 +589,6 @@ fn of_builder(shaders: &[Arc<Shader>]) -> bool {
 /// Whether the title's pipeline `this` is one of the structure builder's.
 pub(crate) fn is_builder(this: This) -> bool {
     !this.is_null() && pipeline(this).builder
-}
-
-/// Whether a console program can store to buffer memory: it has a buffer,
-/// typed-buffer, scalar-memory, flat or global store or atomic, or code
-/// that is not all known (an instruction of those kinds outside our table,
-/// an indirect jump, code that does not decode). Stores to textures
-/// (image instructions) and to the program's own scratch memory do not
-/// count: neither reaches a buffer's host copy. After upstream #413,
-/// which leaves scalar-memory stores out and counts image stores.
-fn stores(program: &jaxe_shader::NativeProgram) -> bool {
-    use jaxe_shader::gfx10::{Encoding, decode};
-    let Ok(code) = decode(&program.code) else {
-        return true;
-    };
-    code.iter().any(|i| {
-        let name = i.name();
-        match i.encoding {
-            Encoding::Mubuf
-            | Encoding::Mtbuf
-            | Encoding::Smem
-            | Encoding::Flat
-            | Encoding::Global => name.is_none_or(|n| {
-                (n.contains("store") || n.contains("atomic")) && !n.contains("scratch")
-            }),
-            Encoding::Sop1 => name.is_none_or(|n| matches!(n, "s_setpc_b64" | "s_swappc_b64")),
-            _ => false,
-        }
-    })
-}
-
-/// Whether a console program can store to a texture through unordered
-/// access: an image store or atomic, or code that does not decode. With
-/// [`stores`] these are all of a program's unordered-access writes.
-fn stores_images(program: &jaxe_shader::NativeProgram) -> bool {
-    use jaxe_shader::gfx10::{Encoding, decode};
-    let Ok(code) = decode(&program.code) else {
-        return true;
-    };
-    code.iter().any(|i| {
-        matches!(i.encoding, Encoding::Mimg)
-            && i.name()
-                .is_none_or(|n| n.contains("store") || n.contains("atomic"))
-    })
-}
-
-/// Whether a console program can store through a raw address (title
-/// memory by address, `memory.rs`): a flat, global or scalar-memory store
-/// or atomic, or code that is not all known. A program that reads by
-/// address and stores only through its views writes no copy of title
-/// memory by address.
-fn stores_by_address(program: &jaxe_shader::NativeProgram) -> bool {
-    use jaxe_shader::gfx10::{Encoding, decode};
-    let Ok(code) = decode(&program.code) else {
-        return true;
-    };
-    code.iter().any(|i| {
-        let name = i.name();
-        match i.encoding {
-            Encoding::Smem | Encoding::Flat | Encoding::Global => name.is_none_or(|n| {
-                (n.contains("store") || n.contains("atomic")) && !n.contains("scratch")
-            }),
-            Encoding::Sop1 => name.is_none_or(|n| matches!(n, "s_setpc_b64" | "s_swappc_b64")),
-            _ => false,
-        }
-    })
 }
 
 #[repr(C)]
@@ -1143,6 +1074,7 @@ pub use blobs::repair::{Repair, repair_pipelines};
 pub(crate) use make::take_longest_wait;
 mod opening;
 mod samplers;
+mod stores;
 mod wait_rank;
 
 /// Has the blobs' writer append to the lists of the title's creations
