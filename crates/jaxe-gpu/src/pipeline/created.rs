@@ -186,6 +186,16 @@ struct Noted {
     fresh_hots: Vec<String>,
 }
 
+impl Noted {
+    // First-draw order sets preload priority. A retry precedes keys noted during the write.
+    fn retry_hots(&mut self, mut earlier: Vec<String>) {
+        if !earlier.is_empty() {
+            earlier.append(&mut self.fresh_hots);
+            self.fresh_hots = earlier;
+        }
+    }
+}
+
 static NOTED: Mutex<Option<Noted>> = Mutex::new(None);
 
 /// The title created the pipeline with `key`, described by `record`, of
@@ -459,14 +469,16 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
     let put_back = |new_shaders,
                     new,
                     new_quads: Vec<String>,
+                    new_used: Vec<String>,
                     new_drawn: Vec<String>,
                     new_hots: Vec<String>| {
         if let Some(noted) = NOTED.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
             noted.fresh_shaders.extend::<Vec<_>>(new_shaders);
             noted.fresh.extend::<Vec<_>>(new);
             noted.fresh_quads.extend(new_quads);
+            noted.fresh_used.extend(new_used);
             noted.fresh_drawn.extend(new_drawn);
-            noted.fresh_hots.extend(new_hots);
+            noted.retry_hots(new_hots);
         }
     };
     if !new_shaders.is_empty() {
@@ -482,7 +494,7 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
                     .extend(new_shaders.into_iter().map(|(hash, _)| hash));
             }
             Err(e) => {
-                put_back(new_shaders, new, new_quads, new_drawn, new_hots);
+                put_back(new_shaders, new, new_quads, new_used, new_drawn, new_hots);
                 return Some(Err(e));
             }
         }
@@ -491,7 +503,7 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
         match append(&dir.join(FILE), disk.whole, TAG, &new) {
             Ok(whole) => disk.whole = whole,
             Err(e) => {
-                put_back(Vec::new(), new, new_quads, new_drawn, new_hots);
+                put_back(Vec::new(), new, new_quads, new_used, new_drawn, new_hots);
                 return Some(Err(e));
             }
         }
@@ -515,7 +527,14 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
         match written {
             Ok(()) => disk.quads.extend(new_quads),
             Err(e) => {
-                put_back(Vec::new(), Vec::new(), new_quads, new_drawn, new_hots);
+                put_back(
+                    Vec::new(),
+                    Vec::new(),
+                    new_quads,
+                    new_used,
+                    new_drawn,
+                    new_hots,
+                );
                 return Some(Err(e));
             }
         }
@@ -537,10 +556,14 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
         match written {
             Ok(()) => disk.used.extend(new_used),
             Err(e) => {
-                // Put back the used keys that failed to write.
-                if let Some(noted) = NOTED.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
-                    noted.fresh_used.extend(new_used);
-                }
+                put_back(
+                    Vec::new(),
+                    Vec::new(),
+                    Vec::new(),
+                    new_used,
+                    new_drawn,
+                    new_hots,
+                );
                 return Some(Err(e));
             }
         }
@@ -549,7 +572,7 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
         if let Err(e) = append_lines(&dir.join(DRAWN_FILE), &new_drawn) {
             if let Some(noted) = NOTED.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
                 noted.fresh_drawn.extend(new_drawn);
-                noted.fresh_hots.extend(new_hots);
+                noted.retry_hots(new_hots);
             }
             return Some(Err(e));
         }
@@ -558,7 +581,7 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
     if !new_hots.is_empty() {
         if let Err(e) = append_lines(&dir.join(HOT_FILE), &new_hots) {
             if let Some(noted) = NOTED.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
-                noted.fresh_hots.extend(new_hots);
+                noted.retry_hots(new_hots);
             }
             return Some(Err(e));
         }
@@ -963,6 +986,97 @@ mod tests {
         });
         assert!(adjusted > 0);
         println!("detached lens adjusted {adjusted} shaders without changing saved inputs");
+    }
+
+    #[test]
+    fn retried_hot_keys_precede_draws_noted_during_the_save() {
+        let mut noted = Noted {
+            fresh_hots: vec!["later".into()],
+            ..Noted::default()
+        };
+        noted.retry_hots(vec!["first".into(), "second".into()]);
+        assert_eq!(noted.fresh_hots, ["first", "second", "later"]);
+    }
+
+    #[test]
+    fn failed_save_retries_every_unwritten_usage_list_once() {
+        // The cache directory and recorder live for the process. Give each failure a fresh one.
+        const CHILD: &str = "JAXE_TEST_USAGE_RETRY";
+        let files = [
+            SHADERS_FILE,
+            FILE,
+            QUADS_FILE,
+            USED_FILE,
+            DRAWN_FILE,
+            HOT_FILE,
+        ];
+        let Ok(blocked) = std::env::var(CHILD) else {
+            for name in files {
+                let out = std::process::Command::new(std::env::current_exe().unwrap())
+                    .args([
+                        "--exact",
+                        "pipeline::created::tests::failed_save_retries_every_unwritten_usage_list_once",
+                    ])
+                    .env(CHILD, name)
+                    .output()
+                    .unwrap();
+                let log = String::from_utf8_lossy(&out.stdout);
+                assert!(
+                    out.status.success() && log.contains("1 passed"),
+                    "{name}: {log}"
+                );
+            }
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("jaxe-usage-retry-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        super::super::use_pipeline_cache(dir.clone());
+        let shader = super::super::shader("pixel", b"usage retry");
+        let mut record = Record::new(false);
+        record.shader(&shader);
+        note("first", &record, &[shader]);
+        note_quad("first");
+        note_used("compute");
+        note_used("first");
+        note_drawn("first");
+        note_hot("first");
+
+        // A directory in place of a file forces an open error even with elevated permissions.
+        assert!(files.contains(&blocked.as_str()));
+        let path = dir.join(blocked);
+        std::fs::create_dir(&path).unwrap();
+        assert!(save().unwrap().is_err());
+        assert!(waiting());
+        note_hot("second");
+        assert!(save().unwrap().is_err());
+        std::fs::remove_dir(path).unwrap();
+        save().unwrap().unwrap();
+        assert!(!waiting());
+        assert!(save().is_none());
+
+        // Read through the startup consumers and check for duplicated successful appends on disk.
+        assert_eq!(list().len(), 1);
+        let mut containers = Vec::new();
+        let data = container_bytes();
+        visit_shaders(&data, |_, bytes| containers.push(bytes));
+        assert_eq!(containers, [b"usage retry".as_slice()]);
+        let first = HashSet::from(["first".to_owned()]);
+        assert_eq!(quads(), first);
+        assert_eq!(
+            used(),
+            HashSet::from(["compute".to_owned(), "first".to_owned()])
+        );
+        assert_eq!(drawn(), first);
+        assert_eq!(hots_ordered(), ["first", "second"]);
+        for (name, expected) in [
+            (QUADS_FILE, "first\n"),
+            (USED_FILE, "compute\nfirst\n"),
+            (DRAWN_FILE, "first\n"),
+            (HOT_FILE, "first\nsecond\n"),
+        ] {
+            assert_eq!(std::fs::read_to_string(dir.join(name)).unwrap(), expected);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
