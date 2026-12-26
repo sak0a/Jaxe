@@ -34,6 +34,8 @@
 //! one-dimensional mesh dispatches, the budget) cut legitimate work beyond them; raise them if
 //! the title needs more.
 
+pub(crate) mod batch;
+
 use windows::Win32::Graphics::Direct3D::Fxc::D3DCompile;
 use windows::Win32::Graphics::Direct3D::ID3DBlob;
 use windows::Win32::Graphics::Direct3D12::*;
@@ -322,9 +324,17 @@ void main(uint3 id : SV_DispatchThreadID, uint gi : SV_GroupIndex) {
             for (uint part = 0; part < SPLIT; part++) {
                 uint before = part * 65535u;
                 uint x = groups.x > before ? min(groups.x - before, 65535u) : 0u;
+#ifdef SPLIT_BATCH_LAYOUT
+                // The signature reads one user-data dword before Dispatch.
+                dst_args[dst_at + part * 4u] = before;
+                dst_args[dst_at + part * 4u + 1u] = x;
+                dst_args[dst_at + part * 4u + 2u] = groups.y;
+                dst_args[dst_at + part * 4u + 3u] = groups.z;
+#else
                 dst_args[dst_at + part * 3u] = x;
                 dst_args[dst_at + part * 3u + 1u] = groups.y;
                 dst_args[dst_at + part * 3u + 2u] = groups.z;
+#endif
             }
             return;
         }

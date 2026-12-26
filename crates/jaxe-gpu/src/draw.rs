@@ -9354,6 +9354,7 @@ impl State {
             .filter(|_| exempt.is_none())
             .zip(host_signature(DISPATCH, crate::indirect::PART_BYTES as u32));
         use std::borrow::Cow;
+        let mut batch = None;
         let (reads_from, at, mesh_guarded) = {
             args.refresh(list, arguments, len, Ask::sized(Who::Indirect, len));
             if let Some((s, at)) = &counter {
@@ -9368,7 +9369,15 @@ impl State {
             // `cut`). Only split dispatches and explicitly guarded mesh
             // draws use the clamp's scratch buffer and the list's budget.
             let mut mesh_guarded = false;
-            let bounded = if parts.is_some() {
+            let bounded = if let Some((base, _)) = parts
+                && let Some(packet) =
+                    crate::indirect::batch::prepare(list, (&args.buffer, offset), p, stride, base)
+            {
+                batch = Some((packet.signature, packet.at));
+                // Reflection snapshots and lighting probes read the first
+                // XYZ record. Only ExecuteIndirect reads its leading base.
+                Some((Cow::Owned(packet.buffer), packet.at + 4))
+            } else if parts.is_some() {
                 crate::indirect::bound_split(list, (&args.buffer, offset))
                     .map(|(scratch, at)| (Cow::Owned(scratch), at))
             } else if kind == MESH && max != 0 && crate::indirect::mesh_guard_enabled() {
@@ -9654,6 +9663,9 @@ impl State {
                     args.writes_pending(),
                     base + actual_offset
                 );
+                if batch.is_some() {
+                    let _ = write!(text, " split_batch=1 record_bytes=16");
+                }
                 if mesh_guarded {
                     let _ = write!(text, " mesh_guard=1 src_offset={offset:#x}");
                 }
@@ -9731,16 +9743,23 @@ impl State {
                 let count = p.stages.first().map_or(crate::indirect::SPLIT, |stage| {
                     crate::indirect::parts(&stage.shader.hash)
                 });
-                for part in 0..count {
-                    list.list.SetComputeRoot32BitConstant(
-                        *param,
-                        part * crate::indirect::PART,
-                        *dword,
-                    );
-                    let at = at + u64::from(part) * crate::indirect::PART_BYTES;
-                    note_indirect(Some(part), at);
-                    list.list
-                        .ExecuteIndirect(*signature, 1, bounded, at, None, 0);
+                if let Some((signature, start)) = batch {
+                    note_indirect(None, start);
+                    list.list.ExecuteIndirect(signature, count, bounded, start, None, 0);
+                    #[cfg(feature = "diagnostics")]
+                    crate::indirect::batch::RECORDED.fetch_add(1, Ordering::Relaxed);
+                } else {
+                    for part in 0..count {
+                        list.list.SetComputeRoot32BitConstant(
+                            *param,
+                            part * crate::indirect::PART,
+                            *dword,
+                        );
+                        let at = at + u64::from(part) * crate::indirect::PART_BYTES;
+                        note_indirect(Some(part), at);
+                        list.list
+                            .ExecuteIndirect(*signature, 1, bounded, at, None, 0);
+                    }
                 }
                 list.list.SetComputeRoot32BitConstant(*param, 0, *dword);
                 self.sent.forget(true, *param);
@@ -9881,6 +9900,7 @@ fn note_based(
 /// executed as made, per frame.
 #[cfg(feature = "diagnostics")]
 fn split_report(frames: f64) {
+    crate::indirect::batch::report(frames);
     let [cpu, writer, screen, unread] =
         [0, 1, 2, 3].map(|i| BASED[i].swap(0, Ordering::Relaxed) as f64 / frames);
     let mut by: Vec<(String, u64)> = SPLIT_BY
@@ -9901,7 +9921,7 @@ fn split_report(frames: f64) {
         "  indirect dispatches of programs that take their first group's number, per frame: {:.1} executed as the \
          title made them ({cpu:.1} bounded by the CPU's caps, {writer:.1} by their writer's groups, {screen:.1} by \
          the screen's tiles, {unread:.1} with no bound read and nothing read that passes the limit); {split:.1} \
-         executed in two parts through our clamp pass ({} programs), by program, most first: {}",
+         executed in parts through our clamp pass ({} programs), by program, most first: {}",
         cpu + writer + screen + unread,
         by.len(),
         most.join(", "),
