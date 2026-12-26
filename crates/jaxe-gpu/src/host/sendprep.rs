@@ -280,10 +280,31 @@ struct Prefix {
 }
 
 impl Prefix {
-    fn take(&mut self, s: &Summary) {
-        super::join_ranges(&mut self.written, s.writes.iter().map(|&(_, a, b)| (a, b)));
-        super::join_copy_ranges(&mut self.by_copy, s.writes.iter().copied());
-        super::join_ranges(&mut self.read, s.reads.iter().map(|&(_, a, b, _)| (a, b)));
+    // Limit temporary storage before overlaps collapse. A list with
+    // thousands of ranges still joins alone, as in the one-list path.
+    fn batch_len(sums: &[Summary]) -> usize {
+        let mut left = 256;
+        for (i, s) in sums.iter().take(8).enumerate() {
+            let count = s.reads.len() + s.writes.len();
+            if count > left {
+                return i.max(1);
+            }
+            left -= count;
+        }
+        sums.len().min(8)
+    }
+
+    fn take(&mut self, mut sums: &[Summary]) {
+        // Each join sorts the whole prefix, so do it once per batch.
+        while !sums.is_empty() {
+            let (batch, rest) = sums.split_at(Self::batch_len(sums));
+            let writes = batch.iter().flat_map(|s| s.writes.iter().copied());
+            super::join_ranges(&mut self.written, writes.clone().map(|(_, a, b)| (a, b)));
+            super::join_copy_ranges(&mut self.by_copy, writes);
+            let reads = batch.iter().flat_map(|s| &s.reads);
+            super::join_ranges(&mut self.read, reads.map(|&(_, a, b, _)| (a, b)));
+            sums = rest;
+        }
     }
 }
 
@@ -359,17 +380,32 @@ fn plan(lists: &[This]) -> Plan {
     }
     let p = parts();
     let targets: Vec<u64> = (1..p).map(|k| total >> (p - k)).collect();
+    Plan {
+        bounds: cut_points(&sums, &targets),
+        hosts: counts,
+    }
+}
+
+fn cut_points(sums: &[Summary], targets: &[u64]) -> Vec<usize> {
+    let n = sums.len();
     let mut bounds = vec![0];
     let mut t = 0;
     let mut weight = 0u64;
     let mut prefix = Prefix::default();
+    let mut joined = 0;
     let mut tries = 0;
     for j in 1..n {
+        if t == targets.len() {
+            break;
+        }
         weight += sums[j - 1].weight;
-        prefix.take(&sums[j - 1]);
-        if t >= targets.len() || weight < targets[t] {
+        if weight < targets[t] {
             continue;
         }
+        // Only a candidate cut needs a joined prefix. Include everything
+        // since the last check, whether that cut was accepted or refused.
+        prefix.take(&sums[joined..j]);
+        joined = j;
         match rest_reason(&prefix, &sums[j..]) {
             None => {
                 bounds.push(j);
@@ -390,7 +426,58 @@ fn plan(lists: &[This]) -> Plan {
     }
     add(MISSED, (targets.len() - t) as u64);
     bounds.push(n);
-    Plan { bounds, hosts: counts }
+    bounds
+}
+
+#[test]
+fn prefix_limits_repeated_ranges_before_joining() {
+    let mut sums: Vec<_> = (0..10).map(|_| Summary::default()).collect();
+    assert_eq!(Prefix::batch_len(&sums), 8);
+    sums[0].reads = vec![(0, 0, 24, K_HOST); 128];
+    sums[1].writes = vec![(1, 0, 32); 128];
+    sums[2].writes = vec![(1, 0, 64); 2048];
+    assert_eq!(Prefix::batch_len(&sums), 2);
+    assert_eq!(Prefix::batch_len(&sums[2..]), 1);
+    let mut prefix = Prefix::default();
+    prefix.take(&sums);
+    assert_eq!(prefix.read, [(0, 24)]);
+    assert_eq!(prefix.written, [(0, 64)]);
+    assert_eq!(prefix.by_copy, [(1, 0, 64)]);
+}
+
+#[test]
+fn cuts_keep_dependencies_across_batches_and_retries() {
+    let mut sums: Vec<_> = (0..24)
+        .map(|_| Summary {
+            weight: 64,
+            ..Summary::default()
+        })
+        .collect();
+    let targets = [10 * 64, 16 * 64];
+    sums[0].writes.push((1, 0, 64));
+    sums[10].reads.push((1, 32, 96, K_REFRESH));
+    assert_eq!(cut_points(&sums, &targets), [0, 10, 16, 24]);
+
+    // Another copy's refresh blocks the first cut. Its read then blocks
+    // the next two cuts until the overlapping title write also joins.
+    sums[10].reads[0].0 = 2;
+    sums[12].title_writes.push((80, 90));
+    assert_eq!(cut_points(&sums, &targets), [0, 13, 16, 24]);
+
+    // A write after the accepted cut blocks the next target. This is
+    // the fourth rejected candidate, so stop trying.
+    sums[14].writes.push((1, 128, 192));
+    sums[16].reads.push((0, 191, 192, K_FILL));
+    assert_eq!(cut_points(&sums, &targets), [0, 13, 24]);
+}
+
+#[test]
+fn cuts_advance_all_targets_crossed_by_one_list() {
+    let mut sums: Vec<_> = (0..12).map(|_| Summary::default()).collect();
+    sums[0].weight = 1024;
+    assert_eq!(cut_points(&sums, &[64, 128, 256, 512]), [0, 1, 12]);
+    sums[11].run = true;
+    assert_eq!(cut_points(&sums, &[64, 128, 256, 512]), [0, 12]);
 }
 
 /// The call this thread is sending, for the hooks in `Host::submit`.
@@ -626,7 +713,7 @@ pub(super) fn sent(queue: usize, fence: u64, runs: &[&super::HostList]) {
         // ([`execute`] holds them); the later groups' are not detached yet.
         let rest_lists = unsafe { std::slice::from_raw_parts(call.lists.add(end), call.n - end) };
         let mut p = Prefix::default();
-        p.take(&summary(runs, None));
+        p.take(&[summary(runs, None)]);
         // The writes as declared at preparing: shaders', card copies',
         // closed ranges (as the other copy's), read-backs.
         let declared = super::declared_writes(runs);
