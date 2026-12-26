@@ -4,11 +4,9 @@ The next jaxe launcher: a Rust backend and a TypeScript window in Microsoft Edge
 PowerShell launcher, `release/jaxe.ps1`. Until then both can be used on the same install and the same `jaxe.ini`, and
 `jaxe.ps1` stays the reference for what a setting does.
 
-**State:** all pages, tools and command-line parameters of `jaxe.ps1` are here, tested on macOS and Windows 11, mostly by
-running the functions of `jaxe.ps1` on the same input. Playing the game with it is hardly tested yet.
-[PORTING.md](PORTING.md) says where each part is, what is different on purpose, and which
-[checks on Windows](PORTING.md#checks-on-windows) are open. Until they are done, use it with a copy of an install. It is
-not in the release zip.
+**BUNT for Windows** includes this launcher in the [standard ZIP](../README.md#bunt-windows-build). Run `.\build.cmd` from the repository root to build both programs and package them. In the extracted folder, `jaxe Launcher.cmd` opens Tauri and `Jaxe-Classic-Launcher.cmd` opens the PowerShell window.
+
+The separate commands below are for development. [PORTING.md](PORTING.md) lists the differences between launchers and [open Windows checks](PORTING.md#checks-on-windows). Use a test install for those checks.
 
 ## Run it
 

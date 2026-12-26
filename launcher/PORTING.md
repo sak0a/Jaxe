@@ -220,18 +220,11 @@ the name is gone once `jaxe.ps1` saves. The login then still works, and the wind
 
 ## What is left
 
-1. The open [checks on Windows](#checks-on-windows).
-2. **Packaging**: build the launcher in the release workflow, put `jaxe-launcher.exe` into the release zip beside
-   `jaxe.ps1` and `jaxe Launcher.cmd`, sign or list its hash like the other programs.
-3. **The switch**: `jaxe.ps1` should open `jaxe-launcher.exe` when it is there, see [Moving over](#moving-over). That is
-   a change to `jaxe.ps1` with a pull request of its own, not part of this folder. Until it is merged and a release has
-   the program beside `jaxe.ps1`, everybody gets the PowerShell window as before.
-4. The PowerShell window goes once testers have used this one for a while.
+The open [checks on Windows](#checks-on-windows) still apply. Keep the classic window available while those checks are in progress.
 
 ## Moving over
 
-A player should not have to do anything: *Update* in the launcher they have, and the next window is this one. The first
-point is in place. The others describe the switch, which is not part of this folder.
+In BUNT, [the Windows build](../README.md#bunt-windows-build) packages `jaxe-launcher.exe` beside the exported script and both CMD starters. The package check requires all four files. The updater still reads the upstream Jaxe release feed.
 
 - **Nothing is converted.** Settings, saved setups, keys, controller, saves, mods, add-ons, caches and the window's place
   stay in the files `jaxe.ps1` uses, and both launchers read them alike. For `jaxe.ini` this was compared with files made

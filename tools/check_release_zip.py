@@ -55,7 +55,8 @@ def check_release(path, *, tag=None):
         # checks decompression and CRCs, including files outside bin/.
         archive.extractall(temp)
         root = Path(temp)
-        for required in ("jaxe Launcher.cmd", "jaxe.ps1", "bin/jaxe.exe",
+        for required in ("jaxe Launcher.cmd", "jaxe-launcher.exe", "Jaxe-Classic-Launcher.cmd",
+                         "jaxe.ps1", "bin/jaxe.exe",
                          "bin/D3D12/D3D12Core.dll"):
             if required not in names or not (root / required).is_file():
                 raise ValueError(f"missing extracted file {required}")
@@ -64,6 +65,15 @@ def check_release(path, *, tag=None):
             raise ValueError("remove the Spotify Radio download from the packaged launcher")
         if b"$PSScriptRoot\\launcher\\" in launcher:
             raise ValueError("package the standalone jaxe.ps1 from tools/Export-Launcher.ps1")
+        with (root / "jaxe-launcher.exe").open("rb") as program:
+            if program.read(2) != b"MZ":
+                raise ValueError("jaxe-launcher.exe is empty or missing its Windows executable header")
+        if rb'Open-NextLauncher "$PSScriptRoot\jaxe-launcher.exe"' not in launcher:
+            raise ValueError("missing Tauri handover in jaxe.ps1")
+        for name, classic in (("jaxe Launcher.cmd", False), ("Jaxe-Classic-Launcher.cmd", True)):
+            cmd = (root / name).read_bytes().lower()
+            if b"%~dp0jaxe.ps1" not in cmd or (b"-classic" in cmd) != classic:
+                raise ValueError(f"wrong launcher route in {name}")
         if not any((root / "bin/shader-replace").glob("*.dxil")):
             raise ValueError("missing extracted bin/shader-replace shaders")
         if any(name.lower().startswith("vise-scripts/") for name in names):
