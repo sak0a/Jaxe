@@ -336,8 +336,19 @@ fn deliver(ctx: &Ctx, ui: &dyn Ui, crash: &Crash, mut automatic: bool) -> Done {
     loop {
         ui.check()?;
         ui.step(text!("ui.sending"), None);
-        let exit = crash.exit.and(crash.code.as_ref());
-        let exit = exit.map(|code| format!("Game exited unexpectedly ({code})"));
+        // The loader message can include a local path. Use only a fixed report summary.
+        let exit = match crash.diagnosis.first().map(|message| message.key.as_str()) {
+            Some("reports.notPe64") => {
+                Some("Expected a 64-bit game image (PE32+), found PE32".to_owned())
+            }
+            Some("reports.diskFull") => {
+                Some("Game image cache drive full (Windows error 112)".to_owned())
+            }
+            _ => crash
+                .exit
+                .and(crash.code.as_ref())
+                .map(|code| format!("Game exited unexpectedly ({code})")),
+        };
         let about = About::Crash {
             session: &crash.session,
             exit: exit.as_deref(),

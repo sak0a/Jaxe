@@ -395,6 +395,44 @@ fn a_report_the_player_gives_up_is_not_asked_about_again() {
 }
 
 #[test]
+fn only_loader_errors_get_fixed_image_and_cache_summaries() {
+    for (name, tail, summary) in [
+        (
+            "image",
+            "Error: unsupported image: expected PE32+, found Pe32",
+            "Expected a 64-bit game image (PE32+), found PE32",
+        ),
+        (
+            "cache",
+            "Error: writing jaxe-image-0123456789abcdef.tmp\r\n\r\nCaused by:\r\n    no space (os error 112)",
+            "Game image cache drive full (Windows error 112)",
+        ),
+    ] {
+        let (test, server, _) = crashed_install(name, "CrashReports=Always\r\n", sent());
+        let log = put(
+            &test,
+            "jaxe/logs/run-20261217-205432.log.err",
+            tail,
+            at(100),
+        );
+        after_run(&test.ctx, run_of(&log, None));
+        let message = press(&test, 1, "OK");
+        assert_eq!(message.len(), 1);
+        assert!(!message[0].contains("jaxe-image-"));
+        until("report", || server.asked().len() == 1);
+        idle(&test);
+        assert!(server.texts()[0].contains(summary), "{name}");
+    }
+    for tail in [
+        "Error: unsupported image: expected PE32+, found Pe32Plus",
+        "Error: writing other.tmp: full (os error 112)",
+        "Error: writing jaxe-image-0123456789abcdef.tmp\nWarning: unrelated (os error 112)",
+    ] {
+        assert!(crate::reports::diagnosis(tail, "").is_empty());
+    }
+}
+
+#[test]
 fn a_report_of_an_exit_code_alone_has_no_logs() {
     let started = |log: Option<PathBuf>, seconds| Ended {
         log,

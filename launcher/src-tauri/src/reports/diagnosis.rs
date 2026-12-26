@@ -22,11 +22,14 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
     static SHADERS: LazyLock<Regex> = pattern!(
         r"(?im)^Error: (?:no replacement shaders:|the replacement shaders' folder [^\r\n]* cannot be read:)"
     );
-    // The next two are from pull request #628 of the PowerShell launcher.
     static NOT_PE64: LazyLock<Regex> =
-        pattern!(r"(?im)^Error: unsupported image: expected PE32\+, found ");
-    // The cause is on a line of its own, in the language of Windows.
-    static DISK_FULL: LazyLock<Regex> = pattern!(r"(?ims)^Error: .*\(os error 112\)");
+        pattern!(r"(?im)^Error: unsupported image: expected PE32\+, found Pe32[ \t]*\r?$");
+    // Match the loader's own cause, never an unrelated warning later in the log.
+    static DISK_FULL: LazyLock<Regex> = pattern!(concat!(
+        r"(?im)^Error: writing (?:[^\r\n]*[\\/])?jaxe-image-[0-9a-f]{16}\.tmp",
+        r"(?:[ \t]*\r?\n(?:[ \t]*\r?\n)?Caused by:\r?\n[ \t]+|: )",
+        r"[^\r\n]*\(os error 112\)[ \t]*\r?$",
+    ));
     static STALLED: LazyLock<Regex> =
         pattern!(r"(?im)^Error: precompile stalled during [^\r\n]* after 60s without progress\b");
     static RUNTIME: LazyLock<Regex> =
@@ -45,16 +48,18 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
             None => text!("msg.unsupportedBuild"),
         }];
     }
+    if NOT_PE64.is_match(tail) {
+        return vec![text!("reports.notPe64")];
+    }
+    if DISK_FULL.is_match(tail) {
+        return vec![text!("reports.diskFull")];
+    }
     let simple = if BARRIERS.is_match(tail) {
         text!("msg.enhancedBarriers")
     } else if SOFTWARE.is_match(tail) {
         text!("msg.softwareAdapter")
     } else if SHADERS.is_match(tail) {
         text!("msg.shaderFolder")
-    } else if NOT_PE64.is_match(tail) {
-        text!("reports.notPe64")
-    } else if DISK_FULL.is_match(tail) {
-        text!("reports.diskFull")
     } else if STALLED.is_match(tail) {
         text!(
             "msg.shaderStall",
