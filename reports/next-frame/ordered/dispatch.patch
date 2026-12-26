@@ -1,0 +1,223 @@
+diff --git a/crates/jaxe-gpu/src/queue.rs b/crates/jaxe-gpu/src/queue.rs
+index 0aac257a7b5e08d414a2a88a545c1cd2a0048fa2..ad7741f690e700e871aebd823a3d5d66094d51cf 100644
+--- a/crates/jaxe-gpu/src/queue.rs
++++ b/crates/jaxe-gpu/src/queue.rs
+@@ -7,6 +7,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+ use crate::object::{self, E_INVALIDARG, HRESULT, Iid, Object, QUEUE, S_OK, Table, This, guid};
+ use crate::resource::PAGEABLE_IIDS;
+
++mod dispatch;
++
+ const QUEUE_IIDS: [Iid; 4] = [
+     guid(
+         0x0ec870a6,
+@@ -41,7 +43,7 @@ struct Queue {
+     /// ([`flush_pending`], `JAXE_MERGE_SUBMISSIONS`): the lists' host sides,
+     /// their order, the host queue they go to, when they were held, and how
+     /// many title submissions were merged into it.
+-    pending: std::sync::Mutex<Option<Pending>>,
++    pending: std::sync::OnceLock<dispatch::Slot<Pending>>,
+ }
+
+ /// A submission held back for merging with the next on the same queue.
+@@ -54,6 +56,11 @@ struct Pending {
+     merged: u32,
+ }
+
++// SAFETY: the detached host lists can move between threads as in Ahead.
++// Their exclusive owner moves into execute_late. The remaining fields
++// contain indices and counters only, with no pointer to the title queue.
++unsafe impl Send for Pending {}
++
+ /// `JAXE_MERGE_SUBMISSIONS=0` turns the merging of consecutive one-list
+ /// submissions on the same queue off (on by default).
+ fn merge_on() -> bool {
+@@ -165,10 +172,9 @@ fn flush_pending_why(this: This, why: FlushWhy) {
+     if !merge_on() || this.is_null() {
+         return;
+     }
+-    let pending = lock(&queue(this).pending).take();
+-    let Some(p) = pending else { return };
+-    lock(&PENDING_QUEUES).retain(|&q| q != this as usize);
+-    flush_taken(p, why);
++    if let Some(slot) = queue(this).pending.get() {
++        dispatch::flush(&PENDING_QUEUES, slot, |p| flush_taken(p, why));
++    }
+ }
+
+ /// Runs a pending submission already taken off its queue.
+@@ -201,31 +207,10 @@ fn flush_all_pending() {
+     if !merge_on() {
+         return;
+     }
+-    // Pending queues are tracked in PENDING_QUEUES; flush each. A queue is
+-    // taken off that list (with RELEASING held) when it is freed, so every
+-    // address here is a live queue.
+-    let pend = lock(&PENDING_QUEUES).clone();
+-    for &q in pend.iter() {
+-        // Take the pending submission while RELEASING is held and the queue is still listed: a queue
+-        // freed since the clone (release() unlists it under RELEASING) is skipped, never touched.
+-        let p = {
+-            let _one = releasing(Releaser::Present);
+-            let mut pq = lock(&PENDING_QUEUES);
+-            if !pq.contains(&q) {
+-                continue;
+-            }
+-            pq.retain(|&x| x != q);
+-            lock(&queue(q as This).pending).take()
+-        };
+-        if let Some(p) = p {
+-            flush_taken(p, FlushWhy::Present);
+-        }
+-    }
++    dispatch::present(&PENDING_QUEUES, |p| flush_taken(p, FlushWhy::Present));
+ }
+
+-/// The queues that hold a pending submission (their addresses), so a
+-/// present can flush them all.
+-static PENDING_QUEUES: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
++static PENDING_QUEUES: dispatch::Registry<Pending> = std::sync::Mutex::new(Vec::new());
+ const _: () = assert!(std::mem::offset_of!(Queue, kind) == 0x10);
+
+ /// One thing a waiting queue holds back.
+@@ -638,7 +623,8 @@ fn submit_cut(this: This, lists: &[This]) {
+             if stats && first < lists.len() {
+                 SUBMIT_STATS[8].fetch_add(1, Ordering::Relaxed);
+             }
+-            let mut pending = lock(&queue(this).pending);
++            let slot = queue(this).pending.get_or_init(Default::default);
++            let mut pending = lock(slot);
+             let mergeable = pending
+                 .as_ref()
+                 .is_some_and(|p| {
+@@ -664,7 +650,6 @@ fn submit_cut(this: This, lists: &[This]) {
+                 // one queue are ordered by it, and execute_late does not call
+                 // back into the queue.
+                 if let Some(old) = pending.take() {
+-                    lock(&PENDING_QUEUES).retain(|&q| q != this as usize);
+                     MERGE_FLUSHED.fetch_add(1, Ordering::Relaxed);
+                     if stats {
+                         SUBMIT_STATS[7].fetch_add(1, Ordering::Relaxed);
+@@ -687,10 +672,7 @@ fn submit_cut(this: This, lists: &[This]) {
+                 if stats {
+                     SUBMIT_STATS[2].fetch_add(1, Ordering::Relaxed);
+                 }
+-                let mut pq = lock(&PENDING_QUEUES);
+-                if !pq.contains(&(this as usize)) {
+-                    pq.push(this as usize);
+-                }
++                dispatch::list(&PENDING_QUEUES, slot);
+             }
+         } else if !crate::host::sendprep::execute(host, &lists[..first], to, this as usize) {
+             // Not mergeable (merging off, or `JAXE_MERGE_CUT_FIRST=0` with
+@@ -1086,8 +1068,11 @@ extern "system" fn release(this: This) -> u32 {
+         let mut waiting = lock(&WAITING);
+         waiting.retain(|&q| q != this as usize);
+         WAITING_NONEMPTY.store(!waiting.is_empty(), Ordering::SeqCst);
+-        // Also off the pending-merge list: a freed queue must not be flushed.
+-        lock(&PENDING_QUEUES).retain(|&q| q != this as usize);
++        // A present already holding the slot can complete without the
++        // queue. A later present must no longer pick this slot up.
++        if let Some(slot) = queue(this).pending.get() {
++            dispatch::unlist(&PENDING_QUEUES, slot);
++        }
+         (one, waiting)
+     })
+ }
+diff --git a/crates/jaxe-gpu/src/queue/dispatch.rs b/crates/jaxe-gpu/src/queue/dispatch.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..42adc8c2a74a2f4eff2deaa5c066020f989fc182
+--- /dev/null
++++ b/crates/jaxe-gpu/src/queue/dispatch.rs
+@@ -0,0 +1,91 @@
++//! A queue's merge slot lives through publication, independently of its
++//! title object. A weak registry neither owns jobs nor stores queue addresses.
++
++use super::lock;
++use std::sync::{Arc, Mutex, Weak};
++
++pub(super) type Slot<T> = Arc<Mutex<Option<T>>>;
++pub(super) type Registry<T> = Mutex<Vec<Weak<Mutex<Option<T>>>>>;
++
++/// Called with the slot held. An expired replacement stays listed while
++/// its predecessor is being sent, so a racing present waits for the send.
++pub(super) fn list<T>(registry: &Registry<T>, slot: &Slot<T>) {
++    let mut entries = lock(registry);
++    if !entries.iter().any(|e| e.as_ptr() == Arc::as_ptr(slot)) {
++        entries.push(Arc::downgrade(slot));
++    }
++}
++
++pub(super) fn unlist<T>(registry: &Registry<T>, slot: &Slot<T>) {
++    lock(registry).retain(|e| e.as_ptr() != Arc::as_ptr(slot));
++}
++
++pub(super) fn flush<T>(registry: &Registry<T>, slot: &Slot<T>, send: impl FnOnce(T)) {
++    let mut pending = lock(slot);
++    if let Some(job) = pending.take() {
++        // As in submit_cut's expired replacement, execute_late must not
++        // synchronously re-enter this slot. Keep other queues independent.
++        // The next signal must see the flight on LINE or already landed.
++        send(job);
++        unlist(registry, slot);
++    }
++}
++
++pub(super) fn present<T>(registry: &Registry<T>, send: impl Fn(T)) {
++    let snapshot = lock(registry).clone();
++    for weak in snapshot {
++        // Upgrade only if still registered. Final release may already have
++        // removed the entry. Weak identities prevent address reuse.
++        let slot = {
++            let entries = lock(registry);
++            if !entries.iter().any(|e| Weak::ptr_eq(e, &weak)) {
++                continue;
++            }
++            weak.upgrade()
++        };
++        if let Some(slot) = slot {
++            flush(registry, &slot, &send);
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn cleanup_uses_slot_identity_and_leaves_another_queue_usable() {
++        let registry = Registry::default();
++        let a = Arc::new(Mutex::new(Some(10)));
++        let b = Arc::new(Mutex::new(Some(20)));
++        list(&registry, &a);
++        list(&registry, &b);
++        list(&registry, &a);
++        let stale = lock(&registry)[0].clone();
++        assert_eq!(lock(&registry).len(), 2);
++        flush(&registry, &a, |job| {
++            assert_eq!(job, 10);
++            assert!(a.try_lock().is_err());
++            assert_eq!(lock(&registry).len(), 2);
++            flush(&registry, &b, |other| assert_eq!(other, 20));
++        });
++        assert!(lock(&registry).is_empty());
++        drop(a);
++        assert!(stale.upgrade().is_none());
++    }
++
++    #[test]
++    fn release_during_present_skips_the_next_slot() {
++        let registry = Registry::default();
++        let a = Arc::new(Mutex::new(Some(10)));
++        let b = Arc::new(Mutex::new(Some(20)));
++        list(&registry, &a);
++        list(&registry, &b);
++        present(&registry, |job| {
++            assert_eq!(job, 10);
++            unlist(&registry, &b);
++        });
++        assert_eq!(*lock(&b), Some(20));
++        assert!(lock(&registry).is_empty());
++    }
++}
