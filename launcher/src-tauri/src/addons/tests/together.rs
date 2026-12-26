@@ -165,6 +165,29 @@ fn two_launchers_that_start_with_new_menus_put_in_whole_ones() {
 }
 
 #[test]
+fn bundled_multiplayer_works_without_a_dll_release_and_only_loads_when_enabled() {
+    let place = Place::new("bundled-sixm");
+    let base = place.base();
+    let ui = Script::default();
+    reset(
+        &place.root(),
+        &[
+            ("version.txt", "2026.12.26.4"),
+            ("sixm/version.txt", "v2026.12.26.4"),
+            ("sixm/mods/sixm_host.dll", "host"),
+            ("sixm/mods/sixm/sixm.dll", "client"),
+        ],
+    );
+    let host = base.root.join("mods/sixm_host.dll");
+    assert!(sixm::update(&base, &ui, false).unwrap().is_some());
+    assert!(!host.exists());
+    assert!(sixm::set(&base, &ui, true).unwrap());
+    assert_eq!(fs::read_to_string(&host).unwrap(), "host");
+    assert!(!sixm::set(&base, &ui, false).unwrap());
+    assert!(!host.exists());
+}
+
+#[test]
 fn two_launchers_that_start_with_a_new_multiplayer_put_in_a_whole_one() {
     let mut place = Place::new("two-sixm");
     let files = ["sixm.dll", "sixm_host.dll"];

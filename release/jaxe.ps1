@@ -3123,6 +3123,7 @@ function Get-Sixm([bool]$fresh = $false) {
     $tmp = Join-Path $env:TEMP "jaxe-sixm-$(Get-Random)"
     try {
         $haveTag = "$(Get-Content -LiteralPath (Join-Path $SixmDir 'version.txt') -Raw -ErrorAction SilentlyContinue)".Trim()
+        if ($have -and $Version -and $haveTag -eq "v$Version") { return $true }
         # The release lookup and downloads run off the window's thread (done on it, every Play with multiplayer on
         # froze the launcher until they ended). The result: 'current', the new release's tag, or an error text.
         $got = Invoke-Background {
@@ -5946,7 +5947,8 @@ function Get-LauncherPackage($r, [switch]$Catalog) {
     if ($r.draft -or $r.prerelease -or $r.tag_name -notmatch '^(?:jaxe-)?v([0-9]+(?:\.[0-9]+){1,3})\z') { return }
     $number = $Matches[1]
     try { [void][version]$number } catch { return }
-    $name = "jaxe-v$number.zip"
+    $name = "BUNT-v$number.zip"
+    if ($r.assets.name -notcontains $name) { $name = "jaxe-v$number.zip" }
     $files = @($r.assets | Where-Object { $_.name -eq $name })
     if ($files.Count -ne 1 -or $files[0].name -cne $name) { return }
     $asset = $files[0]
@@ -5960,7 +5962,7 @@ function Get-LauncherReleases($releases) {
     foreach ($r in $releases) {
         $asset = Get-LauncherPackage $r -Catalog
         if (!$asset) { continue }
-        $number = $asset.name -replace '^jaxe-v|\.zip$',''
+        $number = $asset.name -replace '^(?:BUNT|jaxe)-v|\.zip$',''
         if ($seen.ContainsKey($number)) { continue }
         $seen[$number] = $true
         [pscustomobject]@{
@@ -6158,8 +6160,8 @@ function Invoke-ShaderUpdate([switch]$Rollback, [string]$Folder) {
             if (!$page -or $page.Error) { throw 'Could not load shader releases.' }
             $packs = @($page.Rows | Where-Object { !$_.draft -and !$_.prerelease } |
                 ForEach-Object { $_.assets } | Where-Object {
-                    $_.name -match '^jaxe-shaders-v[0-9.]+\.zip$' -and
-                    $_.browser_download_url -match '^https://github\.com/sak0a/BUNT/releases/download/[a-zA-Z0-9._-]+/jaxe-shaders-v[0-9.]+\.zip$' -and
+                    $_.name -match '^(?:BUNT|jaxe)-shaders-v[0-9.]+\.zip$' -and
+                    $_.browser_download_url -match '^https://github\.com/sak0a/BUNT/releases/download/[a-zA-Z0-9._-]+/(?:BUNT|jaxe)-shaders-v[0-9.]+\.zip$' -and
                     $_.digest -match '^sha256:[0-9a-f]{64}$' -and $_.size -gt 0 -and $_.size -le 256MB
                 })
             if (!$packs) { throw 'No compatible shader release was published. You can install a trusted local folder.' }
@@ -6215,7 +6217,7 @@ function Install-Update($r) {
     $tmp = Join-Path $env:TEMP ('jaxe-update-' + [guid]::NewGuid())
     try {
         Assert-LauncherIdle
-        $build = $asset.name -replace '^jaxe-v|\.zip$',''
+        $build = $asset.name -replace '^(?:BUNT|jaxe)-v|\.zip$',''
         [void][IO.Directory]::CreateDirectory($tmp)
         $zip = Join-Path $tmp $asset.name
         $out = Join-Path $tmp 'x'
@@ -6309,7 +6311,7 @@ function Check-Update([switch]$BeforePlay) {
             if (!$location.StartsWith($prefix, [StringComparison]::Ordinal)) { throw 'Unexpected release location' }
             $tag = $location.Substring($prefix.Length)
             if ($tag -match '^(?:jaxe-)?v([0-9]+(?:\.[0-9]+){1,3})\z') {
-                $assets = foreach ($name in "jaxe-v$($Matches[1]).zip", 'SHA256SUMS.txt') {
+                $assets = foreach ($name in "BUNT-v$($Matches[1]).zip", 'SHA256SUMS.txt') {
                     [pscustomobject]@{ name = $name; browser_download_url = "https://github.com/$mirror/releases/download/$tag/$name" }
                 }
                 return [pscustomobject]@{ tag_name = $tag; assets = @($assets) }
@@ -6319,7 +6321,7 @@ function Check-Update([switch]$BeforePlay) {
     } @($MirrorRepo) 32
     if ($script:closing) { return }
     $asset = Get-LauncherPackage $r
-    $latest = if ($asset) { $asset.name -replace '^jaxe-v|\.zip$', '' }
+    $latest = if ($asset) { $asset.name -replace '^(?:BUNT|jaxe)-v|\.zip$', '' }
     $new = ConvertTo-Version $latest
     $mine = ConvertTo-Version $Version
     if (-not $new) {
@@ -6345,14 +6347,17 @@ function Check-Update([switch]$BeforePlay) {
 function New-DesktopShortcut($s, [bool]$force = $false) {
     try {
         $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'BUNT.lnk'
-        $starter = Join-Path $Root 'jaxe Launcher.cmd'
+        $starter = Join-Path $Root 'BUNT.exe'
+        $direct = [IO.File]::Exists($starter)
+        if (!$direct) { $starter = Join-Path $Root 'jaxe Launcher.cmd' }
         $repair = !$force -and [IO.File]::Exists($lnk)
         if (!$force -and !$repair -and $s.Shortcut -eq 'Made') { return $false }
         $sh = New-Object -ComObject WScript.Shell
         $l = $sh.CreateShortcut($lnk)
         if ($repair) {
             # Repair only a shortcut we made for this installation, even if its EXE is gone.
-            if ($l.TargetPath -ne "$Root\jaxe Launcher.exe" -or $l.WorkingDirectory -ne $Root -or
+            $own = $l.TargetPath -eq "$Root\jaxe Launcher.exe" -or ($direct -and $l.TargetPath -eq "$Root\jaxe Launcher.cmd")
+            if (!$own -or $l.WorkingDirectory -ne $Root -or
                 $l.Description -ne 'BUNT launcher' -or $l.Arguments -or ![IO.File]::Exists($starter)) { return $false }
         }
         if ([IO.File]::Exists($starter)) { $l.TargetPath = $starter; $l.Arguments = '' }

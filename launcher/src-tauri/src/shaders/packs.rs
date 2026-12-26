@@ -108,9 +108,9 @@ fn newest(releases: &Value) -> Option<Pack> {
     let [name, url, digest] = PATTERNS.get_or_init(|| {
         let pattern = |text| Regex::new(text).expect("a valid pattern");
         [
-            pattern(r"(?i)^jaxe-shaders-v[0-9.]+\.zip$"),
+            pattern(r"(?i)^(?:BUNT|jaxe)-shaders-v[0-9.]+\.zip$"),
             pattern(
-                r"(?i)^https://github\.com/sak0a/BUNT/releases/download/[a-z0-9._-]+/jaxe-shaders-v[0-9.]+\.zip$",
+                r"(?i)^https://github\.com/sak0a/BUNT/releases/download/[a-z0-9._-]+/(?:BUNT|jaxe)-shaders-v[0-9.]+\.zip$",
             ),
             pattern(r"(?i)^sha256:([0-9a-f]{64})$"),
         ]
@@ -342,9 +342,9 @@ mod tests {
         let digest = format!("sha256:{}", "ab".repeat(32));
         let asset = |tag: &str| {
             json!({
-                "name": format!("jaxe-shaders-v{tag}.zip"),
+                "name": format!("BUNT-shaders-v{tag}.zip"),
                 "browser_download_url": format!(
-                    "https://github.com/sak0a/BUNT/releases/download/v{tag}/jaxe-shaders-v{tag}.zip"
+                    "https://github.com/sak0a/BUNT/releases/download/v{tag}/BUNT-shaders-v{tag}.zip"
                 ),
                 "digest": digest,
                 "size": 1000,
@@ -357,7 +357,7 @@ mod tests {
         };
         let url = |host: &str| {
             json!(format!(
-                "https://{host}/sak0a/BUNT/releases/download/v9/jaxe-shaders-v9.9.zip"
+                "https://{host}/sak0a/BUNT/releases/download/v9/BUNT-shaders-v9.9.zip"
             ))
         };
         let releases = json!([
@@ -370,16 +370,16 @@ mod tests {
             with("name", json!("jaxe-v9.9.zip")),
             with("browser_download_url", url("example.com")),
             with("browser_download_url", url("github.com.example.com")),
-            with("browser_download_url", json!("https://github.com/Other/Jaxe/releases/download/v9/jaxe-shaders-v9.9.zip")),
+            with("browser_download_url", json!("https://github.com/Other/Jaxe/releases/download/v9/BUNT-shaders-v9.9.zip")),
             {"assets": []},
             {"assets": [{"name": "jaxe.zip"}, asset("1.2"), asset("1.3")]},
             {"assets": [asset("1.1")]},
         ]);
         let pack = newest(&releases).unwrap();
-        assert_eq!(pack.name, "jaxe-shaders-v1.2.zip");
+        assert_eq!(pack.name, "BUNT-shaders-v1.2.zip");
         assert_eq!(pack.sha256, "ab".repeat(32));
         let largest = json!([with("size", json!(256 << 20))]);
-        assert_eq!(newest(&largest).unwrap().name, "jaxe-shaders-v9.9.zip");
+        assert_eq!(newest(&largest).unwrap().name, "BUNT-shaders-v9.9.zip");
         for none in [json!([]), json!({"message": "rate limit"}), json!(null)] {
             assert_eq!(newest(&none), None);
         }

@@ -13,7 +13,7 @@ $MirrorRepo = 'sak0a/BUNT'
 if (!$ast.Extent.Text.Contains("`$MirrorRepo = 'sak0a/BUNT'")) { throw 'Launcher does not use BUNT' }
 function TL($key,$fallback) { $fallback }
 function New-Release($number, $tag = "v$number") {
-    $name = "jaxe-v$number.zip"
+    $name = "BUNT-v$number.zip"
     $asset = [pscustomobject]@{
         name = $name; size = 123; digest = 'sha256:' + ('a' * 64)
         browser_download_url = "https://github.com/$MirrorRepo/releases/download/$tag/$name"
@@ -110,7 +110,7 @@ ${function:Check-Update} = [scriptblock]::Create(${function:Check-Update}.ToStri
         }
         $links = $state.release.assets.browser_download_url -join ' '
         $base = "https://github.com/$MirrorRepo/releases/download/v2026.12.22.1"
-        if ($links -cne "$base/jaxe-v2026.12.22.1.zip $base/SHA256SUMS.txt") { throw "Wrong download links $links" }
+        if ($links -cne "$base/BUNT-v2026.12.22.1.zip $base/SHA256SUMS.txt") { throw "Wrong download links $links" }
         if ((Check-Update -BeforePlay) -or $state.installs -ne 2) { throw 'Play ignored the release found on the page' }
         $served.Tag = "v$Version"
         Check-Update
@@ -141,7 +141,7 @@ function Invoke-WebRequest($Url, $OutFile, [switch]$UseBasicParsing, $Headers, $
     if ($script:disconnected) { throw 'Connection closed' }
     if (!$OutFile) {
         if ($Url -ne 'https://example.invalid/SHA256SUMS.txt') { throw 'Unexpected checksum request' }
-        $manifest = "$sum  jaxe-v2026.12.06.13.zip`n$('b' * 64) *jaxe-scan-v2026.12.06.13.png`n"
+        $manifest = "$sum  BUNT-v2026.12.06.13.zip`n$('b' * 64) *jaxe-scan-v2026.12.06.13.png`n"
         return @{ Content = [Text.Encoding]::UTF8.GetBytes($manifest) }
     }
     [IO.File]::Copy($archive, $OutFile)

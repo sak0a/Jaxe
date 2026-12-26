@@ -1,4 +1,4 @@
-//! Which engine runs: the newest, or the older one kept for RX 6000 cards. That one is not shipped but downloaded.
+//! Which engine runs: the newest, or the older one kept for RX 6000 cards. BUNT includes both.
 
 use std::path::{Path, PathBuf};
 use std::{fs, io};

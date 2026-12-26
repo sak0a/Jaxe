@@ -21,6 +21,8 @@ def check_release(path, *, tag=None):
     path = Path(path)
     nvidia = path.name.startswith("jaxe-nvidia-4gb-")
     prefix = "jaxe-nvidia-4gb-v" if nvidia else "jaxe-v"
+    if path.name.startswith("BUNT-v"):
+        prefix = "BUNT-v"
     asset = re.fullmatch(prefix + r"([0-9]+(?:\.[0-9]+){1,3})\.zip", path.name)
     if not asset and (tag is not None or nvidia or path.name.startswith(prefix)):
         raise ValueError(f"expected package name {prefix}<version>.zip")

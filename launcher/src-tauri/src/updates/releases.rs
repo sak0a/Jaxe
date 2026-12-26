@@ -119,7 +119,16 @@ impl Release {
             return None;
         }
         let number = number_of(&self.tag_name)?;
-        let name = format!("jaxe-v{number}.zip");
+        let name = format!("BUNT-v{number}.zip");
+        let name = if self
+            .assets
+            .iter()
+            .any(|a| a.name.eq_ignore_ascii_case(&name))
+        {
+            name
+        } else {
+            format!("jaxe-v{number}.zip")
+        };
         let mut files = self
             .assets
             .iter()
@@ -306,7 +315,7 @@ fn from_tag(tag: &str) -> Option<Release> {
     };
     Some(Release {
         tag_name: tag.to_owned(),
-        assets: vec![asset(format!("jaxe-v{number}.zip")), asset(SUMS.to_owned())],
+        assets: vec![asset(format!("BUNT-v{number}.zip")), asset(SUMS.to_owned())],
         ..Release::default()
     })
 }
@@ -414,7 +423,7 @@ mod tests {
         let package = release.package(false).unwrap();
         assert_eq!(
             package.asset.url,
-            format!("{GITHUB}releases/download/v2.0/jaxe-v2.0.zip")
+            format!("{GITHUB}releases/download/v2.0/BUNT-v2.0.zip")
         );
         assert!(package.asset.sha().is_none() && release.sums(package).is_some());
     }

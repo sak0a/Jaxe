@@ -36,7 +36,7 @@ class ReleaseTest(unittest.TestCase):
         self.release = {"tagName": TAG, "isDraft": True, "body": "Patch notes.\r\n\r\n## Update\r\n\r\nUpdate.",
                         "assets": [asset(self.path.name, self.data)]}
         self.url = scan.SITE + "/gui/file/" + self.digest + "/detection"
-        self.png = self.out / f"jaxe-scan-{TAG}.png"
+        self.png = self.out / f"BUNT-scan-{TAG}.png"
         self.enterContext(patch.object(scan, "github", return_value=self.release))
         self.enterContext(patch.dict(os.environ, {"VT_API_KEY": "fixture-key"}))
         self.enterContext(patch("scan_release.time.sleep"))
@@ -311,6 +311,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(sum(c.args[0] == "POST" for c in self.conn.request.call_args_list), 1)
 
     def test_platform_package_names(self):
+        self.assertEqual(scan.package_name(TAG), f"BUNT-Setup-{TAG}.exe")
         self.assertEqual(scan.package_name("linux-" + TAG), f"jaxe-linux-{TAG}.tar.xz")
         self.assertEqual(scan.package_name("nvidia-" + TAG), f"jaxe-nvidia-4gb-{TAG}.zip")
         with self.assertRaises(ValueError):

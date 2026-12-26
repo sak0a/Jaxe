@@ -12,7 +12,7 @@ Run the commands from the repository root with Python 3.11+, an authenticated Gi
 
 | Tag | Distribution archive |
 |---|---|
-| `vYYYY.MM.DD.N` | `jaxe-vYYYY.MM.DD.N.zip` |
+| `vYYYY.MM.DD.N` | `BUNT-Setup-vYYYY.MM.DD.N.exe` and `BUNT-vYYYY.MM.DD.N.zip` (check each separately) |
 | `nvidia-vYYYY.MM.DD.N` | `jaxe-nvidia-4gb-vYYYY.MM.DD.N.zip` |
 | `linux-vYYYY.MM.DD.N` | `jaxe-linux-vYYYY.MM.DD.N.tar.xz` |
 

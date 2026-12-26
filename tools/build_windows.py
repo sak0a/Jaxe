@@ -14,6 +14,7 @@ from urllib.request import urlopen
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
 from check_release_zip import check_release
+from build_setup import make_setup
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +25,16 @@ BASE_NAME = f"jaxe-v{BASE_VERSION}.zip"
 REPO = "sak0a/BUNT"
 RUNTIME_TAG = f"runtime-{BASE_VERSION}"
 BASE_SHA256 = "c927a39f3f7ccc87e7b894b91e12e6b50ec22fc6fa316dea65dcd2c42e51c627"
+
+
+RX = "jaxe-rx6000-engine-3.zip"
+# Paired release assets. Keep the matching multiplayer source patch with its DLLs.
+EXTRAS = {
+    "sixm.dll": "022333e8f6bed65b22579dea1ad2c7c782cefc45c5a5b479a8c88e9832510de8",
+    "sixm_host.dll": "8cee37547f8c92ca10597c939a2967cea97b381aeee11a811910b53fe774ecec",
+    "fastermp-jaxe-source.patch": "d0a298c21cc00fb50cf3d5389184813261b57926e3cb3879dae4a143cbe94138",
+    "jaxe-rx6000-engine-3.zip": "2c0aabca62c44169e2b4016985f795810d4c69d9e993c1d6dcde1ae9c1f79c8a",
+}
 
 
 def digest(path):
@@ -128,6 +139,13 @@ def assemble(root, runtime, engine, launcher, script, archive, version):
         "bin/steam-controller-support/steam-controller-support.vdf":
             engine / "steam-controller-support/steam-controller-support.vdf",
     }
+    cache = root / "target/package-cache"
+    inputs = {name: cached_input(cache, name, sha) for name, sha in EXTRAS.items()}
+    replace.update({
+        "sixm/mods/sixm_host.dll": inputs["sixm_host.dll"],
+        "sixm/mods/sixm/sixm.dll": inputs["sixm.dll"],
+        "licenses/FasterMP/fastermp-jaxe-source.patch": inputs["fastermp-jaxe-source.patch"],
+    })
     with ZipFile(runtime) as base, ZipFile(archive, "w", ZIP_DEFLATED, compresslevel=5) as out:
         replace.update(shaders(root / "target/shader-replace", base.namelist()))
         for name in base.namelist():
@@ -138,15 +156,25 @@ def assemble(root, runtime, engine, launcher, script, archive, version):
             if not path.is_file() or not path.stat().st_size:
                 raise ValueError(f"missing or empty build output {name}")
             out.write(path, name)
+        with ZipFile(inputs[RX]) as rx:
+            names = rx.namelist()
+            if "jaxe-rx6000.exe" not in names or not any(n.startswith("shader-replace-rx6000/") for n in names):
+                raise ValueError("missing RX 6000 files")
+            for name in names:
+                if name != "jaxe-rx6000.exe" and not name.startswith("shader-replace-rx6000/"):
+                    raise ValueError("unexpected RX 6000 file")
+                out.writestr("bin/" + name, rx.read(name))
+        out.writestr("bin/jaxe-rx6000.ver", "3")
+        out.writestr("sixm/version.txt", "v" + version)
         out.writestr("version.txt", version)
-    count = check_release(archive, tag="v" + version if archive.name.startswith("jaxe-v") else None)
+    count = check_release(archive, tag="v" + version if archive.name.startswith("BUNT-v") else None)
     print(f"Verified {count} ZIP entries")
 
 
 def package(root, runtime, engine, launcher, version):
     output = root / "target/package"
     output.mkdir(parents=True, exist_ok=True)
-    name = f"jaxe-v{version}.zip" if version else "BUNT-Windows.zip"
+    name = f"BUNT-v{version}.zip" if version else "BUNT-Windows.zip"
     # Never replace the previous package until the new archive passes extraction.
     with TemporaryDirectory(dir=output) as temp:
         script = Path(temp) / "jaxe.ps1"
@@ -157,6 +185,13 @@ def package(root, runtime, engine, launcher, version):
         assemble(root, runtime, engine, launcher, script, archive, version or BASE_VERSION)
         checksum = Path(temp) / (name + ".sha256")
         checksum.write_text(f"{digest(archive)}  {name}\n", encoding="ascii")
+        setup = Path(temp) / (f"BUNT-Setup-v{version}.exe" if version else "BUNT-Setup.exe")
+        make_setup(archive, setup, version or BASE_VERSION)
+        pair = archive.with_suffix(".pair.sha256")
+        pair.write_text(f"{digest(setup)}  {setup.name}\n" + checksum.read_text(encoding="ascii"), encoding="ascii")
+        setup.replace(output / setup.name)
+        pair.replace(output / pair.name)
+        print(f"Installer: {output / setup.name}")
         archive.replace(output / name)
         checksum.replace(output / checksum.name)
     print(f"Package: {output / name}")

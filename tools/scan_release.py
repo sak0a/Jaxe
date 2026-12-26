@@ -28,7 +28,7 @@ def package_name(tag):
         return f"jaxe-{tag}.tar.xz"
     if match[1] == "nvidia-":
         return f"jaxe-nvidia-4gb-{match[2]}.zip"
-    return f"jaxe-{tag}.zip"
+    return f"BUNT-Setup-{tag}.exe"
 
 
 def sha(data):
@@ -282,6 +282,8 @@ def verify(release, output, name, digest, link, png, original):
 def run(args):
     tag, path = args.tag, args.archive
     name = package_name(tag)
+    if tag.startswith("v") and path.name == f"BUNT-{tag}.zip":
+        name = path.name
     if path.name != name or path.is_symlink() or not path.is_file() or not path.stat().st_size:
         raise ValueError(f"Expected the final package {name}")
     # Hash and, if requested, submit the very same bytes.
@@ -294,7 +296,7 @@ def run(args):
         raise ValueError("Wrong GitHub tag")
     check_asset(release, name, data)
     link = f"{SITE}/gui/file/{digest}/detection"
-    png = f"jaxe-scan-{tag}.png"
+    png = f"BUNT-scan-{tag}.png" if tag.startswith("v") else f"jaxe-scan-{tag}.png"
     print(f"{name}  {len(data)} bytes  SHA-256 {digest}", flush=True)
     if args.verify:
         return verify(release, args.verify, name, digest, link, png, manifest)

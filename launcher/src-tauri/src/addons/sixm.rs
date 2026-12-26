@@ -1,5 +1,5 @@
 //! Multiplayer: FasterMP, sixm's new name (GPL-3.0; github.com/traidy2222/sixm), in the build jaxe makes itself. Its
-//! `sixm.dll` and `sixm_host.dll` come with every jaxe release and are fetched on first use into `sixm\`. They are in
+//! `sixm.dll` and `sixm_host.dll` are included by BUNT in `sixm\`. They are in
 //! `mods\` only while the option is on.
 
 use std::fs;
@@ -98,6 +98,11 @@ fn get(base: &Base, ui: &dyn Ui, fresh: bool) -> Done<bool> {
     slot.restore(base, ui, is_whole)?;
     let have = is_whole(&slot.live);
     if std::mem::replace(&mut base.session().sixm_checked, true) && have && !fresh {
+        return Ok(true);
+    }
+    // BUNT ships this pair with the app. No separate DLL release is needed.
+    let installed = read_word(&base.root.join("version.txt"));
+    if have && !installed.is_empty() && version(base) == format!("v{installed}") {
         return Ok(true);
     }
     let (web, tag) = (base.web.clone(), have.then(|| version(base)));

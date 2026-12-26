@@ -74,8 +74,8 @@ mod tests {
     use crate::ui::{Script, Stop};
 
     fn release(number: &str, server: &str) -> Release {
-        let url = format!("https://{server}/releases/download/v{number}/jaxe-v{number}.zip");
-        let asset = serde_json::json!({ "name": format!("jaxe-v{number}.zip"), "browser_download_url": url });
+        let url = format!("https://{server}/releases/download/v{number}/BUNT-v{number}.zip");
+        let asset = serde_json::json!({ "name": format!("BUNT-v{number}.zip"), "browser_download_url": url });
         let release = serde_json::json!({ "tag_name": format!("v{number}"), "assets": [asset] });
         serde_json::from_value(release).unwrap()
     }

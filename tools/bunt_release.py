@@ -9,17 +9,9 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from build_windows import BASE_VERSION, REPO, ROOT, cached_input, digest, runtime_archive
+from build_windows import BASE_VERSION, EXTRAS, REPO, ROOT, cached_input, digest, runtime_archive
 from check_release_zip import check_release
 from scan_release import check_asset
-
-# Paired release assets. Keep the matching multiplayer source patch with its DLLs.
-EXTRAS = {
-    "sixm.dll": "022333e8f6bed65b22579dea1ad2c7c782cefc45c5a5b479a8c88e9832510de8",
-    "sixm_host.dll": "8cee37547f8c92ca10597c939a2967cea97b381aeee11a811910b53fe774ecec",
-    "fastermp-jaxe-source.patch": "d0a298c21cc00fb50cf3d5389184813261b57926e3cb3879dae4a143cbe94138",
-    "jaxe-rx6000-engine-3.zip": "2c0aabca62c44169e2b4016985f795810d4c69d9e993c1d6dcde1ae9c1f79c8a",
-}
 
 
 def version_number(version):
@@ -39,7 +31,7 @@ def prepare(cache):
 def stage(root, version):
     if version_number(version) <= version_number(BASE_VERSION):
         raise ValueError("release must be newer than the local build")
-    package = root / "target/package" / f"jaxe-v{version}.zip"
+    package = root / "target/package" / f"BUNT-v{version}.zip"
     check_release(package, tag="v" + version)
     expected = f"{digest(package)}  {package.name}"
     if package.with_suffix(".zip.sha256").read_text(encoding="ascii").strip() != expected:
@@ -53,18 +45,18 @@ def stage(root, version):
         files = Path(temp) / "assets"
         files.mkdir()
         shutil.copyfile(package, files / package.name)
-        for name, sha in EXTRAS.items():
-            source = root / "target/package-cache" / name
-            shutil.copyfile(source, files / name)
-            if digest(files / name) != sha:
-                raise ValueError(f"invalid companion file {name}")
+        setup = package.with_name(f"BUNT-Setup-v{version}.exe")
+        sums = package.with_suffix(".pair.sha256").read_text(encoding="ascii")
+        if sums != f"{digest(setup)}  {setup.name}\n{expected}\n":
+            raise ValueError("installer and archive do not match the same build")
+        shutil.copyfile(setup, files / setup.name)
         # Use exactly the shaders in the validated ZIP, including compiler-specific paths.
-        with ZipFile(package) as full, ZipFile(files / f"jaxe-shaders-v{version}.zip", "w", ZIP_DEFLATED) as pack:
+        with ZipFile(package) as full, ZipFile(files / f"BUNT-shaders-v{version}.zip", "w", ZIP_DEFLATED) as pack:
             for path in full.namelist():
                 if path.startswith("bin/shader-replace/") and not path.endswith("/"):
                     pack.writestr(path.removeprefix("bin/"), full.read(path))
         sums = "".join(f"{digest(path)}  {path.name}\n" for path in sorted(files.iterdir()))
-        if expected + "\n" not in sums:
+        if expected + "\n" not in sums or f"{digest(setup)}  {setup.name}\n" not in sums:
             raise ValueError("archive changed during staging")
         (files / "SHA256SUMS.txt").write_text(sums, encoding="ascii", newline="\n")
         files.rename(folder)
@@ -73,6 +65,16 @@ def stage(root, version):
 
 def gh(*args):
     return subprocess.check_output(["gh", "release", *args, "--repo", REPO], text=True, timeout=600)
+
+
+def notes(version, commit):
+    return (f"**Windows x64** — Download only **BUNT-Setup-v{version}.exe**. "
+            "Choose a new writable folder and open BUNT from the desktop or Start menu. "
+            "Select your game folder in the launcher.\n\n"
+            "The installer includes the engine, shaders, RX 6000 files and optional multiplayer. "
+            "The ZIPs are for portable installs and automatic updates. "
+            "Use SHA256SUMS.txt to check downloads.\n\n"
+            f"Built from {commit}. Review distribution rights and scan evidence before publication.")
 
 
 def draft(root, version, commit):
@@ -95,9 +97,7 @@ def draft(root, version, commit):
         raise ValueError("tag already exists")
     assets = sorted(folder.iterdir())
     url = gh("create", tag, "--draft", "--target", commit, "--title", f"BUNT Windows {version}",
-             "--notes", f"Download jaxe-{tag}.zip and extract it into a fresh folder. "
-             "Run BUNT.exe. Use BUNT Classic.cmd for the classic window. "
-             f"Built from {commit}. Review distribution rights, checksums and scans before publication.",
+             "--notes", notes(version, commit),
              *map(str, assets))
     release = json.loads(gh("view", tag, "--json", "tagName,isDraft,targetCommitish,assets"))
     if (release["isDraft"] is not True or release["targetCommitish"] != commit

@@ -19,10 +19,15 @@ struct Link {
     icon: PathBuf,
 }
 
-/// The packaged CMD, or the script in a source checkout.
+/// Open BUNT directly. Retain the CMD and script for older installs and source checkouts.
 fn link(install: &Install) -> Link {
     let root = &install.root;
-    let starter = root.join("jaxe Launcher.cmd");
+    let starter = root.join("BUNT.exe");
+    let starter = if starter.is_file() {
+        starter
+    } else {
+        root.join("jaxe Launcher.cmd")
+    };
     let (target, arguments) = if starter.is_file() {
         (starter, String::new())
     } else {
@@ -72,7 +77,7 @@ pub fn make_once(ctx: &Arc<Ctx>) {
         let ctx = ctx.clone();
         thread::spawn(move || {
             let link = link(&ctx.install);
-            if !due && !link.target.ends_with("jaxe Launcher.cmd") {
+            if !due && !link.arguments.is_empty() {
                 return;
             }
             if automatic(&link, due) && due {
@@ -96,8 +101,10 @@ fn automatic(link: &Link, due: bool) -> bool {
 #[cfg(windows)]
 fn make_at(link: &Link, file: &Path, due: bool) -> windows::core::Result<bool> {
     if file.exists() {
-        if !link.target.ends_with("jaxe Launcher.cmd")
-            || !matches_link(file, &link.folder, "jaxe Launcher.exe")?
+        if !link.arguments.is_empty()
+            || !(matches_link(file, &link.folder, "jaxe Launcher.exe")?
+                || (link.target.ends_with("BUNT.exe")
+                    && matches_link(file, &link.folder, "jaxe Launcher.cmd")?))
         {
             return Ok(false);
         }
@@ -281,5 +288,10 @@ mod tests {
         assert!(once(false));
         assert!(!once(false));
         assert!(with_com(|| matches_link(&file, &new.folder, "jaxe Launcher.cmd")).unwrap());
+        let exe = t.file("jaxe/BUNT.exe", "fixture");
+        let direct = link(&t.ctx.install);
+        assert_eq!(direct.target, exe);
+        assert!(with_com(|| make_at(&direct, &file, false)).unwrap());
+        assert!(with_com(|| matches_link(&file, &direct.folder, "BUNT.exe")).unwrap());
     }
 }

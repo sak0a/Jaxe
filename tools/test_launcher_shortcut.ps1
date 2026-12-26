@@ -57,6 +57,12 @@ try {
     if ((New-DesktopShortcut $s) -or [IO.File]::Exists($path)) { throw 'Restored deleted shortcut' }
     if (!(New-DesktopShortcut $s $true)) { throw 'Manual recreation failed' }
     Assert-Link $cmd
+    $bunt = "$Root\BUNT.exe"
+    [IO.File]::WriteAllText($bunt, 'inert')
+    if (!(New-DesktopShortcut $s)) { throw 'CMD shortcut was not upgraded' }
+    Assert-Link $bunt
+    if (New-DesktopShortcut $s) { throw 'Rewrote direct link' }
+    [IO.File]::Delete($bunt)
     [IO.File]::Delete($cmd)
     if (!(New-DesktopShortcut $s $true)) { throw 'Source shortcut creation failed' }
     $link = $sh.CreateShortcut($path)

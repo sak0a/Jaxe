@@ -330,7 +330,7 @@ mod tests {
 
     fn release(number: &str) -> Release {
         let address = "https://github.com/sak0a/BUNT/releases/download";
-        let name = format!("jaxe-v{number}.zip");
+        let name = format!("BUNT-v{number}.zip");
         let asset = json!({
             "name": name,
             "browser_download_url": format!("{address}/v{number}/{name}"),

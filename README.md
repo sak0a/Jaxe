@@ -45,16 +45,14 @@ Jaxe detects your hardware and recommends a starting profile. Tune the picture f
 
 ## Quick start
 
-Jaxe includes the launcher and engine. **You’ll need your own copy of a compatible game.**
+BUNT includes the launcher and engine. **You’ll need your own copy of a compatible game.**
 
-1. Download the main Windows ZIP named `jaxe-v*.zip` from [BUNT releases](https://github.com/sak0a/BUNT/releases) or [build it locally](#bunt-windows-build). Until the first stable release, use a local build with the pinned runtime files. Skip the shader ZIP and the source archives.
-2. Extract the entire ZIP into a new, writable folder. Keep `bin\` beside `jaxe.ps1` and run **`BUNT.exe`**.
+1. Download **`BUNT-Setup-v*.exe`** from [BUNT releases](https://github.com/sak0a/BUNT/releases) or [build it locally](#bunt-windows-build). This one file includes the launcher, engines, shaders and optional multiplayer files.
+2. Run Setup. Choose a new writable folder, separate from your game. The default is `%LOCALAPPDATA%\Programs\BUNT`. Open **BUNT** from Start or the desktop.
 3. Use **Choose game folder** to select the folder with `MicrosoftGame.Config` and the game’s `.exe`.
 4. Start with the profile marked **Your card**. Check **Launch with** at the bottom, then press **Play**.
 
-To check your download, open **Virus scan** in the release notes and compare the SHA-256
-in the VirusTotal report with `Get-FileHash .\jaxe-v*.zip` in PowerShell. Use the row for
-the ZIP you downloaded. The dated image summarizes that scan. The live results can change.
+To verify your installer, compare `Get-FileHash .\BUNT-Setup-v*.exe` with its row in `SHA256SUMS.txt`. Check the release notes for scan results.
 
 If an older update or desktop shortcut still opens `jaxe Launcher.exe`, start `BUNT.exe` from a fresh release folder. Keep blocked files quarantined. For a BUNT launcher report, include the version, exact detection name and affected filename without personal paths. If Windows blocked an optional mod, include its name and version too.
 
@@ -557,13 +555,15 @@ From the repository root, run one command in PowerShell.
 .\build.cmd
 ```
 
-Extract `target\package\BUNT-Windows.zip` into a fresh folder and run **`BUNT.exe`**. Use **`BUNT Classic.cmd`** to open the PowerShell window directly.
+Setup requires NSIS 3 on PATH, in its standard location or cached by Tauri. You can also set `MAKENSIS` to the compiler path.
 
-**Tools → Create Desktop Shortcut** creates `BUNT.lnk`. It starts the launcher through `jaxe Launcher.cmd` so PowerShell can open the classic window if Tauri fails to start. Existing updaters also use this CMD. Keep `bin/jaxe.exe` under its original name for mod and graphics profile compatibility. Older `jaxe.lnk` shortcuts stay untouched.
+Run `target\package\BUNT-Setup.exe`. Setup installs for the current Windows user. It creates Start menu and desktop links to `BUNT.exe` and registers BUNT in Installed apps. Existing shortcuts are left alone. Choose an empty folder with write access because updates and settings live there. Use Tools → Check Updates to upgrade. Close BUNT and the game before uninstalling. Setup removes packaged files and leaves player settings and other new files behind.
+
+For a portable copy, extract `target\package\BUNT-Windows.zip` into a fresh folder. **Tools → Create Desktop Shortcut** points to `BUNT.exe`. Open `BUNT Classic.cmd` for the classic window. Keep `jaxe Launcher.cmd` for updater fallback and `bin/jaxe.exe` for mod and graphics profile compatibility.
 
 [The build script](tools/build_windows.py) installs the locked frontend dependencies, checks the generated launcher data, builds the engine, shaders and Tauri app from this checkout, then exports the PowerShell script. It checks the ZIP by extracting it before replacing the previous output and writes a `.sha256` file beside it.
 
-- The first build gets `jaxe-v2026.12.25.1.zip` from the BUNT `runtime-2026.12.25.1` release. While it stays in draft, use GitHub CLI with maintainer access or place that verified ZIP in `target\package-cache\`. The builder checks the SHA-256 every time. The runtime supplies DLLs, bundled mods, sample saves, matching source and licenses.
+- The first build gets five pinned assets from the BUNT `runtime-2026.12.25.1` release. While it stays in draft, use GitHub CLI with maintainer access or place all five assets in `target\package-cache\`. The builder checks the SHA-256 every time. The runtime supplies DLLs, bundled mods, sample saves, matching source and licenses.
 - Local packages use the base version in `version.txt`. Update, Switch Version, release notes, shaders, the optional RX 6000 engine and multiplayer files use BUNT. Independent third-party mods and graphics libraries retain their own distributors.
 - Review the runtime, shader inventory, licenses and source when changing the base. Keep the matching source and license for [Quicksave](tools/quicksave/README.md).
 
@@ -577,7 +577,9 @@ Open [BUNT Windows release](https://github.com/sak0a/BUNT/actions/workflows/wind
 | `build` (default) | Also build and stage the release. The files stay on the temporary runner. |
 | `draft` | Build, stage and upload an unpublished draft. Verify each GitHub digest and the target commit. |
 
-The full ZIP keeps the compatible name `jaxe-vYYYY.MM.DD.N.zip`. The draft also has the shader pack, RX 6000 archive, multiplayer DLLs, source patch and `SHA256SUMS.txt`. Keep the runtime draft separate. Before publishing a stable Windows release, review redistribution rights, [scan evidence](docs/release-scans.md), the ZIP on Windows and Linux, and update and rollback on a disposable install. Mark the stable release as latest so both launchers can find it.
+Players only need `BUNT-Setup-vYYYY.MM.DD.N.exe`. The update service uses `BUNT-vYYYY.MM.DD.N.zip`, `BUNT-shaders-vYYYY.MM.DD.N.zip` and `SHA256SUMS.txt`. The full package includes the RX 6000 files and FasterMP pair with the source patch under `licenses/FasterMP`. Multiplayer only activates when enabled.
+
+Keep the runtime draft separate. Before publishing a stable Windows release, review redistribution rights, [scan evidence](docs/release-scans.md), the ZIP on Windows and Linux, and update and rollback on a disposable install. Mark the stable release as latest so both launchers can find it.
 
 ### Engine development
 
@@ -596,7 +598,7 @@ For a tagged build, supply the numeric version. The script writes the version in
 
 ```powershell
 .\build.cmd --version 2026.12.26.1
-python -B tools/check_release_zip.py target/package/jaxe-v2026.12.26.1.zip --tag v2026.12.26.1
+python -B tools/check_release_zip.py target/package/BUNT-v2026.12.26.1.zip --tag v2026.12.26.1
 ```
 
 Keep `BUNT.exe` beside `jaxe.ps1` and both CMD starters. Omit the retired `jaxe Launcher.exe` ([upstream issue 536](https://github.com/JaxeMaster/Jaxe/issues/536)).

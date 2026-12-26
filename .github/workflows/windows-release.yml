@@ -57,6 +57,10 @@ jobs:
       - name: Install pinned tools
         if: inputs.mode != 'check'
         run: |
+          if (!(Get-Command makensis.exe -ErrorAction SilentlyContinue) -and !(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
           npm install --global pnpm@10.33.0
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           rustup show active-toolchain
@@ -65,6 +69,9 @@ jobs:
       - name: Build both launchers, engine and package
         if: inputs.mode != 'check'
         run: python -B tools/build_windows.py --version "$env:VERSION"
+      - name: Test silent installation and removal in an isolated folder
+        if: inputs.mode != 'check'
+        run: python -B tools/test_bunt_setup.py "target/package/BUNT-Setup-v$env:VERSION.exe" "target/package/BUNT-v$env:VERSION.zip"
       - name: Verify the release files locally
         if: inputs.mode == 'build'
         run: python -B tools/bunt_release.py stage "$env:VERSION"

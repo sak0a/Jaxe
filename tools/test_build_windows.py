@@ -19,6 +19,16 @@ class WindowsPackage(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
         self.cache = self.root / "target/package-cache"
+        self.cache.mkdir(parents=True)
+        for file in build.EXTRAS:
+            (self.cache / file).write_bytes(b"fixture")
+        with ZipFile(self.cache / build.RX, "w") as rx:
+            rx.writestr("jaxe-rx6000.exe", b"engine")
+            rx.writestr("shader-replace-rx6000/test.dxil", b"shader")
+        fake = {p.name: build.digest(p) for p in self.cache.iterdir()}
+        patcher = patch.object(build, "EXTRAS", fake)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.engine = self.root / "target/release"
         self.ui = self.root / "launcher/src-tauri/target/release/BUNT.exe"
         self.shader = "1234567890abcdef.compute.dxil"
@@ -45,9 +55,11 @@ class WindowsPackage(unittest.TestCase):
         Path(args[-1]).write_bytes(rb'Open-NextLauncher "$PSScriptRoot\BUNT.exe"')
 
     def package(self, version=None):
-        with patch.object(build.subprocess, "run", self.export):
+        def stub(archive, output, stamp):
+            output.write_bytes(b"MZsetup")
+        with patch.object(build.subprocess, "run", self.export), patch.object(build, "make_setup", stub):
             build.package(self.root, self.runtime, self.engine, self.ui, version)
-        name = f"jaxe-v{version}.zip" if version else "BUNT-Windows.zip"
+        name = f"BUNT-v{version}.zip" if version else "BUNT-Windows.zip"
         return self.root / "target/package" / name
 
     def test_cargo_target_and_separate_launcher_outputs(self):
@@ -73,6 +85,12 @@ class WindowsPackage(unittest.TestCase):
             self.assertEqual(z.read("bin/bindings.ini"), b"MZnew")
             self.assertEqual(z.read("bin/D3D12/D3D12Core.dll"), b"old")
             self.assertEqual(z.read("LICENSE"), b"old")
+            self.assertEqual(z.read("sixm/mods/sixm/sixm.dll"), b"fixture")
+            self.assertEqual(z.read("sixm/mods/sixm_host.dll"), b"fixture")
+            self.assertEqual(z.read("sixm/version.txt").decode(), "v" + build.BASE_VERSION)
+            self.assertEqual(z.read("bin/jaxe-rx6000.exe"), b"engine")
+            self.assertEqual(z.read("bin/jaxe-rx6000.ver"), b"3")
+            self.assertNotIn("mods/sixm_host.dll", z.namelist())
             self.assertEqual(z.read("version.txt").decode(), build.BASE_VERSION)
             self.assertEqual(z.read("bin/shader-replace/" + self.variant), b"MZnew")
             self.assertFalse(any("aaaaaaaaaaaaaaaa" in x or x.endswith((".log", ".ini.tmp", "jaxe.ini"))
@@ -130,16 +148,14 @@ class WindowsPackage(unittest.TestCase):
     def test_stage_builds_the_shader_pack_and_manifest_and_never_replaces_a_draft(self):
         version = "2026.12.26.1"
         self.package(version)
-        self.cache.mkdir()
-        (self.cache / "sixm.dll").write_bytes(b"bad")
-        with patch.object(release, "EXTRAS", {"sixm.dll": hashlib.sha256(b"good").hexdigest()}):
-            with self.assertRaisesRegex(ValueError, "companion"):
-                release.stage(self.root, version)
-            (self.cache / "sixm.dll").write_bytes(b"good")
-            folder = release.stage(self.root, version)
-            with self.assertRaises(FileExistsError):
-                release.stage(self.root, version)
-        with ZipFile(folder / f"jaxe-shaders-v{version}.zip") as pack:
+        setup = self.root / "target/package" / f"BUNT-Setup-v{version}.exe"
+        self.assertTrue(setup.is_file())
+        folder = release.stage(self.root, version)
+        with self.assertRaises(FileExistsError):
+            release.stage(self.root, version)
+        self.assertEqual((folder / setup.name).read_bytes(), setup.read_bytes())
+        self.assertFalse(any(f.suffix == ".dll" for f in folder.iterdir()))
+        with ZipFile(folder / f"BUNT-shaders-v{version}.zip") as pack:
             self.assertEqual(pack.read("shader-replace/" + self.shader), b"MZnew")
             self.assertEqual(len(pack.namelist()), 2)
         sums = (folder / "SHA256SUMS.txt").read_text().splitlines()
@@ -192,6 +208,11 @@ class WindowsPackage(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "already exists"):
                 release.draft(self.root, "2026.12.26.1", head)
             cli.assert_called_once()
+
+    def test_damaged_multiplayer_input_stops_packaging(self):
+        (self.cache / "sixm.dll").write_bytes(b"wrong")
+        with self.assertRaisesRegex(ValueError, "cached"):
+            self.package()
 
     def test_bad_download_never_becomes_cached_input(self):
         with patch.object(build, "urlopen", return_value=BytesIO(b"wrong")):

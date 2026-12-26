@@ -45,6 +45,12 @@ class ReleaseZip(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "version.txt"):
             self.check_layout(name=name)
 
+    def test_bunt_update_name_matches_only_its_version(self):
+        name = "BUNT-v2026.12.26.4.zip"
+        self.assertEqual(self.check_layout(name=name, version="2026.12.26.4", tag="v2026.12.26.4"), 8)
+        with self.assertRaisesRegex(ValueError, "version.txt"):
+            self.check_layout(name=name, version="2026.12.26.3", tag="v2026.12.26.4")
+
     def test_tag_matches_asset_and_utf8_version(self):
         name = "jaxe-v2026.12.11.2.zip"
         for tag in ("v2026.12.11.2", "jaxe-v2026.12.11.2"):

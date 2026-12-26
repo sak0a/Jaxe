@@ -4,7 +4,7 @@ BUNT uses a Rust backend and a TypeScript window in Microsoft Edge WebView2. It 
 PowerShell launcher, `release/jaxe.ps1`. Until then both can be used on the same install and the same `jaxe.ini`, and
 `jaxe.ps1` stays the reference for what a setting does.
 
-**BUNT for Windows** includes this launcher in the [standard ZIP](../README.md#bunt-windows-build). Run `.\build.cmd` from the repository root to build both programs and package them. In the extracted folder, `BUNT.exe` opens Tauri and `BUNT Classic.cmd` opens the PowerShell window.
+**BUNT for Windows** includes this launcher in the [installer and portable ZIP](../README.md#bunt-windows-build). Run `.\build.cmd` from the repository root to build both programs and package them. In the installation folder, `BUNT.exe` opens Tauri and `BUNT Classic.cmd` opens the PowerShell window.
 
 The separate commands below are for development. [PORTING.md](PORTING.md) lists the differences between launchers and [open Windows checks](PORTING.md#checks-on-windows). Use a test install for those checks.
 
