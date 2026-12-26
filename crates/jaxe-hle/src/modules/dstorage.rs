@@ -1308,7 +1308,7 @@ struct Request {
     source: *const c_void,
     offset: u64,
     source_size: u32,
-    /// Compressed size between two decompression stages; unused here.
+    /// Space for the inflated input to BCPack when both stages are present.
     intermediate_size: u32,
     /// Matched by cancellation; the title leaves it 0.
     tag: u64,
@@ -1738,7 +1738,11 @@ thread_local! {
 
 struct ScratchBuf {
     slot: &'static std::thread::LocalKey<Cell<Vec<u8>>>,
+    // Keep the initialized prefix across requests. Only expose this
+    // request's range, which may contain old bytes until filled. File
+    // reads must fill it exactly and inflate truncates to its output.
     buf: Vec<u8>,
+    len: usize,
 }
 
 impl ScratchBuf {
@@ -1747,18 +1751,20 @@ impl ScratchBuf {
         len: usize,
     ) -> Result<Self, HRESULT> {
         let mut buf = slot.with(Cell::take);
-        let additional = len.saturating_sub(buf.len());
-        if buf.try_reserve_exact(additional).is_err() {
-            reclaim_scratch();
-            buf.try_reserve_exact(additional)
-                .map_err(|_| E_OUTOFMEMORY)?;
+        if len > buf.len() {
+            let additional = len - buf.len();
+            if buf.try_reserve_exact(additional).is_err() {
+                reclaim_scratch();
+                buf.try_reserve_exact(additional)
+                    .map_err(|_| E_OUTOFMEMORY)?;
+            }
+            buf.resize(len, 0);
         }
-        buf.resize(len, 0);
-        Ok(Self { slot, buf })
+        Ok(Self { slot, buf, len })
     }
 
     fn truncate(&mut self, len: usize) {
-        self.buf.truncate(len);
+        self.len = self.len.min(len);
     }
 }
 
@@ -1766,20 +1772,19 @@ impl Deref for ScratchBuf {
     type Target = [u8];
 
     fn deref(&self) -> &[u8] {
-        &self.buf
+        &self.buf[..self.len]
     }
 }
 
 impl DerefMut for ScratchBuf {
     fn deref_mut(&mut self) -> &mut [u8] {
-        &mut self.buf
+        &mut self.buf[..self.len]
     }
 }
 
 impl Drop for ScratchBuf {
     fn drop(&mut self) {
         let mut buf = std::mem::take(&mut self.buf);
-        buf.clear();
         if buf.capacity() > SCRATCH_RETAIN_CAP {
             buf = Vec::new();
         }
@@ -2061,6 +2066,80 @@ pub(crate) fn module() -> HleModule {
 #[cfg(test)]
 mod queue_tests {
     use super::*;
+
+    #[test]
+    fn scratch_reuses_initialized_bytes_but_bounds_every_read() {
+        SCRATCH_A.set(vec![0xa5; 64]);
+        for size in [4, 0, 64] {
+            let data = ScratchBuf::take(&SCRATCH_A, size).unwrap();
+            assert_eq!(data.len(), size);
+            assert!(data.iter().all(|&b| b == 0xa5));
+        }
+        let mut data = ScratchBuf::take(&SCRATCH_A, 80).unwrap();
+        assert_eq!(&data[64..], &[0; 16]);
+        let result = read_exact_with(
+            &mut data,
+            0,
+            |out, at| {
+                if at != 0 {
+                    return Ok(0);
+                }
+                out[..2].copy_from_slice(b"ab");
+                Ok(2)
+            },
+            || panic!(),
+        );
+        assert_eq!(result, Err(END_OF_FILE));
+        drop(data);
+        let mut retry = ScratchBuf::take(&SCRATCH_A, 3).unwrap();
+        read_exact_with(
+            &mut retry,
+            0,
+            |out, at| {
+                out[0] = b"xyz"[at as usize];
+                Ok(1)
+            },
+            || panic!(),
+        )
+        .unwrap();
+        assert_eq!(&*retry, b"xyz");
+    }
+
+    #[test]
+    fn short_inflate_exposes_only_the_written_prefix_to_bcpack() {
+        // A zlib stream for "abc", shorter than both the request and a prior result.
+        const DATA: &[u8] = &[0x78, 0x9c, 0x4b, 0x4c, 0x4a, 6, 0, 2, 0x4d, 1, 0x27];
+        SCRATCH_B.set(vec![0xa5; 64]);
+        let mut request = Request {
+            options: MEMORY_SOURCE | ZLIB | (1 << 1),
+            destination: std::ptr::null_mut(),
+            _page_offset: 0,
+            destination_size: 0,
+            source: DATA.as_ptr().cast(),
+            offset: 0,
+            source_size: DATA.len() as u32,
+            intermediate_size: 32,
+            tag: 0,
+            name: std::ptr::null(),
+        };
+        assert_eq!(&*unpacked_source(&request, 1).unwrap(), b"abc");
+        request.source_size -= 1;
+        assert!(matches!(unpacked_source(&request, 1), Err(INVALID_DATA)));
+        request.source_size += 1;
+        assert_eq!(&*unpacked_source(&request, 1).unwrap(), b"abc");
+    }
+
+    #[test]
+    fn scratch_drops_oversized_storage_and_reclaims_on_reservation_failure() {
+        drop(ScratchBuf::take(&SCRATCH_A, SCRATCH_RETAIN_CAP + 1).unwrap());
+        assert_eq!(SCRATCH_A.take().capacity(), 0);
+        SCRATCH_B.set(vec![1; 32]);
+        assert!(matches!(
+            ScratchBuf::take(&SCRATCH_A, usize::MAX),
+            Err(E_OUTOFMEMORY)
+        ));
+        assert_eq!(SCRATCH_B.take().capacity(), 0);
+    }
 
     #[test]
     fn only_slack_background_texture_work_can_be_deferred() {
