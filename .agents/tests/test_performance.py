@@ -70,6 +70,16 @@ def fixture(root, mode="flat", *, cli=False, switch=False, runs=8):
                     times = [20000] * 48 + [23800, 16200]
                 if name == "B2" and mode == "freeze" and j == 67:
                     times = [20000] * 25 + [500000]
+                if name == "B2" and mode == "burst" and 30 <= j < 50:
+                    times = [20000] * 48 + [40000]
+                if b and mode == "pooled_only" and 30 <= j < 40:
+                    slow = 24000 if name in ("B1", "B3") else 21600
+                    times = [20000] * 48 + [40000 - slow, slow]
+                if mode == "cadence":
+                    # Every second scores 60 fps with the same histogram. Only B bunches its slow frames.
+                    times = [12500, 12500, 25000] * 20
+                    if b:
+                        times.sort(reverse=bool(j % 2))
                 writer.writerow(
                     [
                         (start + j) * 1000,
@@ -326,6 +336,15 @@ class MergeTests(unittest.TestCase):
                 self.assertIn("HOLD", result)
                 self.assertIn(reason, result)
 
+    def test_pooled_tail_gap_alone_adds_no_merge_finding(self):
+        fixture(self.drive, mode="burst")
+        self.record(self.drive)
+        self.assertEqual(
+            self.check_merge("--drive", "drive"),
+            "Drive 1 REVIEW wide spread in p999_ms\n"
+            "HOLD - resolve every regression or review finding before merging\n",
+        )
+
 
 class DriveTests(unittest.TestCase):
     def setUp(self):
@@ -404,9 +423,92 @@ class DriveTests(unittest.TestCase):
         self.assertEqual(report["failures"], ["h500"])
         self.assertEqual(report["summary"]["h500"]["total_B"], 1)
 
+    def test_same_fps_and_percentiles_reveal_a_long_slow_stretch_across_rows(self):
+        fixture(self.root, mode="cadence")
+        report = self.cli(0)
+        a, b = [report["runs"][name]["metrics"] for name in ("A1", "B1")]
+        for run in (a, b):
+            self.assertEqual((run["fps"], run["p999_ms"], run["over_60hz_frames"]), (60, 25, 1780))
+        self.assertEqual((a["longest_over_60hz_frames"], a["worst_60_frames_ms"]), (1, 1000))
+        self.assertEqual((b["longest_over_60hz_frames"], b["worst_60_frames_ms"]), (40, 1250))
+        self.assertEqual(report["summary"]["worst_60_frames_ms"]["block_deltas"], [250, 250])
+        self.assertEqual(report["pooled"]["p999_ms"]["block_deltas"], [0, 0])
+        self.root /= "B1"
+        self.assertEqual(self.cli(3, "--inspect")["metrics"], b)
+
+    def test_60hz_uses_raw_microseconds_and_includes_first_and_last_windows(self):
+        self.assertEqual(gate.cadence([16666, 16667] * 30), {
+            "over_60hz_frames": 30, "longest_over_60hz_frames": 1, "worst_60_frames_ms": 999.99,
+        })
+        for samples in ([500000] + [10000] * 99, [10000] * 99 + [500000]):
+            self.assertEqual(gate.cadence(samples)["worst_60_frames_ms"], 1090)
+        self.assertEqual(gate.cadence([10000] * 100)["longest_over_60hz_frames"], 0)
+
     def test_one_block_is_only_a_screen(self):
         fixture(self.root, runs=4)
         self.cli(3)
+
+    def test_pooled_tails_use_nearest_rank_over_every_interval_of_an_arm(self):
+        # 60 ms frames. A1 is longer than A2. Pooling counts frames, whichever run they came from.
+        slow = {"A1": [70000, 80000, 90000], "A3": [100000]}
+        sizes = {"A1": 700, "A2": 300}
+        intervals = {
+            name: [60000] * (sizes.get(name, 500) - len(slow.get(name, []))) + slow.get(name, [])
+            for name in gate.ORDER
+        }
+        report = gate.pool(intervals)
+        self.assertEqual(report["frames"], {"A": 2000, "B": 2000})
+        # 2,000 intervals: sorted index ceil(0.999 * 2000) - 1 = 1997 is the third slowest.
+        self.assertEqual(report["p999_ms"]["A"], 80)
+        # Each block has 1,000 intervals and index 998, the second slowest: 80 ms, then 60 ms.
+        self.assertEqual(report["p999_ms"]["block_deltas"], [-20, 0])
+        self.assertEqual(report["p999_ms"]["loss_pct"], -25)
+        # Index ceil(0.99 * 2000) - 1 = 1979 is the 21st slowest, an ordinary frame.
+        self.assertEqual(report["p99_ms"], {"A": 60, "B": 60, "block_deltas": [0, 0], "loss_pct": 0})
+        self.assertEqual(report["max_ms"], {"A": 100, "B": 60, "block_deltas": [-30, -40]})
+
+    def test_one_slow_run_moves_pooled_p999_while_median_and_verdict_stay(self):
+        fixture(self.root, mode="burst")
+        report = self.cli(3)
+        self.assertEqual((report["failures"], report["review"]), ([], ["wide spread in p999_ms"]))
+        row = report["summary"]["p999_ms"]
+        self.assertEqual((row["B"]["median"], row["B"]["max"], row["loss_pct"]), (20, 40, 0))
+        self.assertEqual(row["block_deltas"], [10, 0])
+        pooled = report["pooled"]
+        self.assertEqual(pooled["frames"], {"A": 17800, "B": 17780})
+        # B2 holds 20 frames of 40 ms. Index ceil(0.999 * 17780) - 1 is the 18th slowest of the arm.
+        self.assertEqual(pooled["p999_ms"], {"A": 20, "B": 40, "block_deltas": [20, 0], "loss_pct": 100})
+        self.assertEqual(pooled["p99_ms"], {"A": 20, "B": 20, "block_deltas": [0, 0], "loss_pct": 0})
+        self.assertEqual(pooled["max_ms"], {"A": 20, "B": 40, "block_deltas": [20, 0]})
+
+    def test_pooled_loss_above_the_per_run_limit_is_descriptive_only(self):
+        fixture(self.root, mode="pooled_only")
+        report = self.cli(0)
+        self.assertEqual(report["status"], "TIMING_CLEAR")
+        self.assertAlmostEqual(report["summary"]["p999_ms"]["loss_pct"], 14)
+        self.assertEqual(report["pooled"]["p999_ms"]["loss_pct"], 20)
+
+    def test_single_block_pools_two_runs_per_arm(self):
+        fixture(self.root, mode="burst", runs=4)
+        report = self.cli(1)
+        self.assertEqual(report["failures"], ["p999_ms"])
+        pooled = report["pooled"]
+        self.assertEqual(pooled["frames"], {"A": 8900, "B": 8880})
+        self.assertEqual(pooled["p999_ms"], {"A": 20, "B": 40, "block_deltas": [20], "loss_pct": 100})
+
+    def test_pooled_section_is_appended_and_other_reports_keep_their_keys(self):
+        fixture(self.root, cli=True, switch=True)
+        report = self.cli(0, "--variable", "JAXE_COPY_SLAB_REUSE")
+        self.assertEqual(list(report), ["variable", "route", "engines", "status", "failures", "review",
+                                        "summary", "runs", "pooled"])
+        self.assertEqual(list(report["pooled"]), ["frames", *gate.POOLED])
+        self.assertEqual(list(report["summary"]["p999_ms"]),
+                         ["A", "B", "block_deltas", "baseline_range", "loss_pct"])
+        run = ["start_ms", "end_ms", "sha256", "metrics", "activity", "blockers", "redacted"]
+        self.assertEqual(list(report["runs"]["A1"]), run)
+        self.assertEqual(list(self.cli(2)), ["status", "reason"])
+        self.root = self.root / "B1"
+        self.assertEqual(list(self.cli(3, "--inspect")), ["status", "engine", "route", *run])
 
     def test_diagnostics_visible_but_excluded_from_comparison(self):
         fixture(self.root, cli=True)
