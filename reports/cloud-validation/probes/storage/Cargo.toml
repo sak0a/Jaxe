@@ -1,0 +1,8 @@
+[package]
+name = "storage-test"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+zlib-rs = { version = "=0.6.8", default-features = false, features = ["std"] }
+tracing = "=0.1.44"
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation"] }
