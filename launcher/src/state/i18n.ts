@@ -47,6 +47,20 @@ const adjusted = new Map<string, (text: string) => string>();
 /** Changes a text wherever it shows: one that names something the player can change elsewhere, such as a mod's key. */
 export const adjust = (key: string, change: (text: string) => string): void => void adjusted.set(key.toLowerCase(), change);
 
+// Keep the original page key for shortcuts and action registration.
+adjust("nav.Tools", () => t("manage.supportTitle"));
+adjust("page.Tools.title", () => t("manage.supportTitle"));
+adjust("page.Tools.sub", () => t("manage.supportAbout"));
+
+// Some help inherited from the PowerShell launcher still points to its old Tools menu.
+for (const key of ["fix.crashData.desc", "help.CrashData", "help.DebugMode", "msg.reportFail"]) {
+  adjust(key, (text) => text.replace("Tools >", t("nav.Tools") + " >"));
+}
+for (const key of ["help.Mods", "help.Multiplayer"]) {
+  adjust(key, (text) => text.replace("Tools >", t("nav.Mods") + " > " + t("manage.addons") + " >"));
+}
+adjust("ui.lsTipFreeze", (text) => text.replace("Tools >", t("nav.Shaders") + " >"));
+
 function find(key: string): string | undefined {
   const own = key.toLowerCase();
   const text = current.get(own) ?? fallback.get(own);

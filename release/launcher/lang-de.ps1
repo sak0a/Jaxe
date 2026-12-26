@@ -24,7 +24,7 @@ shadow.reset|RT-Sonnenschatten des Profils anstelle des manuellen Werts testen. 
 shadow.sun|PS5 Pro mit niedrigen RT-Sonnenschatten.
 shadow.both|PS5 Pro mit mittleren Sonnenschatten und niedrigen RT-Sonnenschatten.
 shadow.moving|RT-Schatten bewegter Objekte deaktivieren. Ihre Schatten k\u00f6nnen verschwinden.
-msg.enhancedBarriers|Jaxe ben\u00f6tigt erweiterte Barrieren f\u00fcr Direct3D 12. Aktualisiere den Grafiktreiber oder w\u00e4hle eine kompatible GPU aus und starte Jaxe neu.
+msg.enhancedBarriers|BUNT ben\u00f6tigt erweiterte Barrieren f\u00fcr Direct3D 12. Aktualisiere den Grafiktreiber oder w\u00e4hle eine kompatible GPU aus und starte BUNT neu.
 nav.Play|Spielen
 nav.Graphics|Grafik
 nav.Detail|Details
@@ -153,7 +153,7 @@ msg.commitRequest|Windows hat eine Anforderung von {0} Byte zum Nachladen von Da
 msg.commitSample|Zum Zeitpunkt der Ablehnung waren etwa {0:F1} von {1:F1} MiB zugesichert.
 msg.slotEmpty|Slot {0} ist leer. Stell alles nach Wunsch ein und klicke zuerst auf \u201eSpeichern Slot {0}\u201c.
 msg.slotFail|Slot konnte nicht gespeichert werden: {0}
-msg.parameterError|PowerShell konnte einen Launcher-Befehl nicht ausf\u00fchren. Pr\u00fcfe, ob das Laufwerk verf\u00fcgbar ist. Entpacke die gesamte ZIP-Datei von Jaxe in einen neuen Ordner mit Schreibzugriff und versuche es erneut. Wenn der Fehler erneut auftritt, melde ihn mit den folgenden Angaben.
+msg.parameterError|PowerShell konnte einen Launcher-Befehl nicht ausf\u00fchren. Pr\u00fcfe, ob das Laufwerk verf\u00fcgbar ist. Entpacke die gesamte ZIP-Datei von BUNT in einen neuen Ordner mit Schreibzugriff und versuche es erneut. Wenn der Fehler erneut auftritt, melde ihn mit den folgenden Angaben.
 msg.quotaError|Windows hat ein Ressourcenlimit erreicht. Warte kurz und versuche es erneut. Wenn das Problem weiterhin auftritt, starte den Launcher neu und beschreibe im Fehlerbericht, was du gerade gemacht hast.
 ui.close|Schlie\u00dfen
 ctl.title|Steuerung - Tastatur, Maus und Hotkeys
@@ -179,10 +179,10 @@ help.Window|Fullscreen nutzt Borderless.\nWindowed \u00f6ffnet ein Fenster mit R
 help.Controls|Auto: Maus und Tastatur mit 1:1-Zielen, bis ein Controller benutzt wird. Mouse and keyboard: immer. Controller only: Maus und Tastatur aus.\nF10 > Controls belegt Tasten im Spiel neu.
 help.Overlay|Zeigt das F1-Leistungs-Overlay von Anfang an (Bildrate, Upscaler, Frame Generation, RT, Anti-Lag, Speicher). F1 schaltet es im Spiel in jedem Fall um.
 nr.native|Native Mochi (experimentell)
-page.Neural.sub|Renderer und Voreinstellung w\u00e4hlen. Jaxe pr\u00fcft das Modell beim Start. Neuronales Rendering kostet zus\u00e4tzliche GPU-Zeit.
-help.AmdNrQuickNr|Native Mochi f\u00fchrt das DLSS 5-Modell auf RX 7000 und 9000 mit FSR oder XeSS direkt in Jaxe aus. AMD-NR nutzt OptiScaler.
+page.Neural.sub|Renderer und Voreinstellung w\u00e4hlen. BUNT pr\u00fcft das Modell beim Start. Neuronales Rendering kostet zus\u00e4tzliche GPU-Zeit.
+help.AmdNrQuickNr|Native Mochi f\u00fchrt das DLSS 5-Modell auf RX 7000 und 9000 mit FSR oder XeSS direkt in BUNT aus. AMD-NR nutzt OptiScaler.
 nr.nativePreset|Balanced l\u00e4uft vor dem Hochskalieren und Quality danach. Low latency arbeitet davor mit 75 % Aufl\u00f6sung. Custom erlaubt die Wiederverwendung eines Bildes.
-nr.managed|W\u00e4hle {0}, um die Vorgaben des Presets anzupassen. Wenn Jaxe AMD-NR verwaltet, gelten \u00c4nderungen im Spielmen\u00fc nur f\u00fcr die aktuelle Sitzung.
+nr.managed|W\u00e4hle {0}, um die Vorgaben des Presets anzupassen. Wenn BUNT AMD-NR verwaltet, gelten \u00c4nderungen im Spielmen\u00fc nur f\u00fcr die aktuelle Sitzung.
 nr.skip|Beim \u00dcberspringen bleiben die Einstellungen f\u00fcr Hochskalierung und Frame Generation erhalten.
 help.Compile|Beide Modi nutzen denselben Shader-Cache. Smooth begrenzt die Wartezeit bei wiederholtem Zeichnen. Objekte k\u00f6nnen sp\u00e4ter erscheinen. Bei einmaligen Effekten wartet das Spiel weiterhin. Complete wartet auf die Pipeline und kann kurze Ruckler verursachen.
 help.Theme|Die Farben dieses Launchers sowie des F10-Men\u00fcs und F1-Panels im Spiel.\nPurple: Neonnacht mit Palmensilhouetten. Red: Schwarz und Rot mit schwachem Carbon-Geflecht. Midnight: Schiefer-Marineblau und elektrisches Cyan mit Mikropunkt-Raster. Santos: Graphit und Smaragdgr\u00fcn mit Los-Santos-Skyline-Silhouetten an den Seiten. Gold: Obsidian und edles Gold mit schwachem Goldmuster. Synth: Mitternachtspflaume und Neonrosa mit Retro-Gitterlinien. Slate: sauberes neutrales Studiograu mit k\u00fchlen Silberakzenten, ohne Muster. Red, Santos und Gold geben den Spielmen\u00fcs den dunklen Look (JAXE_THEME red); die anderen behalten die Farben des Spiels. Der Launcher wechselt die Farbe sofort, ohne Neustart.
@@ -213,7 +213,7 @@ help.CrashData|Nur wenn das Spiel abst\u00fcrzt ('device removed'): Der Treiber 
 help.Hdr|HDR10-Bild auf einem HDR-Monitor. Schalte zuerst HDR in Windows ein (Einstellungen > System > Anzeige > HDR verwenden); ohne bleibt das Bild SDR.\nMen\u00fcs und HUD liegen bei 200 Nits (Advanced: JAXE_HDR_PAPER_WHITE=80..500). Frame Generation funktioniert damit.
 help.FirstPerson|Startet in der Ego-Perspektive (Kamera auf Augenh\u00f6he der Figur). V (Kamera: nah, fern, Ego) oder das F10-Men\u00fc wechselt sie im Spiel.
 help.Prompts|Sind beide Einstellungen auf Auto, wechseln die Symbole beim Wechsel zwischen Controller, Tastatur und Maus. Nach einer \u00c4nderung das Spiel neu starten.
-help.Intro|Mit Skip \u00fcberspringst du die Introvideos. Bei einem neuen Profil verwendet Jaxe die mitgelieferten Voreinstellungen und \u00fcberspringt die Ersteinrichtung, die Warnung vor Lichtempfindlichkeit, die Datenschutzhinweise und die Nutzungsbedingungen. W\u00e4hle Play f\u00fcr den normalen Start.
+help.Intro|Mit Skip \u00fcberspringst du die Introvideos. Bei einem neuen Profil verwendet BUNT die mitgelieferten Voreinstellungen und \u00fcberspringt die Ersteinrichtung, die Warnung vor Lichtempfindlichkeit, die Datenschutzhinweise und die Nutzungsbedingungen. W\u00e4hle Play f\u00fcr den normalen Start.
 help.Ultimate|On: Das Spiel bekommt die Inhalte der Ultimate Edition (das Ultimate-Upgrade und sein Zusatzpaket; Saves damit brauchen sie). Off: nur die Standard Edition.
 help.StreamBudget|Wie viel Kartenspeicher das Spiel zum Streamen von Texturen und Geb\u00e4uden nutzt. Auto: auf Karten ab 10 GB w\u00e4hrend des Spielens verwaltet, mit 2 GB Reserve zur schnellen Gr\u00f6\u00dfe (3600 MB Series X, 2000 MB Series S); auf Karten unter 10 GB (z. B. 8 GB) ein fester Pool (2000 MB Series S / Low end, oder bis zu einem Drittel der Karte bei Series X). W\u00e4hle einen 100-MB-Schritt (1600\u20136000 MB) zum Feinabstimmen. Unscharfer oder sp\u00e4ter Boden/W\u00e4nde: gr\u00f6\u00dfer w\u00e4hlen. Bildrate halbiert sich nach Minuten: kleiner w\u00e4hlen.
 help.Mods|On: Jede .dll- und .asi-Mod im Ordner mods (Tools > Mods-Ordner \u00f6ffnen) wird beim Spielstart geladen, sodass Mods ohne eigenen Build geteilt werden k\u00f6nnen. Off: keine wird geladen (um zu testen, ob eine Mod ein Problem verursacht).\nIm Einzelspielermodus mit Schnellspeicher-Mod speichert F5 und F6 l\u00e4dt den aktuellen Spielstand. Lass nach der R\u00fcckkehr ins Spiel beide Tasten 1 s lang los. Nutzt VISE eine der Tasten, sind beide K\u00fcrzel deaktiviert.
@@ -270,7 +270,7 @@ tool.Delete Mod|Mod l\u00f6schen
 tooldesc.Delete Mod|Eine DLL oder ASI in den Papierkorb verschieben. Community-Mods unter Mods l\u00f6schen.
 btn.deleteMod|L\u00f6schen
 msg.compileCanceled|Die Shader-Kompilierung wurde abgebrochen. Der Compiler wurde nicht gestartet.
-msg.retiredRadioBusy|Die bisherigen Spotify Radio-Dateien konnten nicht entfernt werden. Schlie\u00dfe Programme, die den Jaxe-Ordner verwenden, und versuche es erneut.
+msg.retiredRadioBusy|Die bisherigen Spotify Radio-Dateien konnten nicht entfernt werden. Schlie\u00dfe Programme, die den BUNT-Ordner verwenden, und versuche es erneut.
 msg.addonBlocked|Windows hat {0} ({1}) blockiert. Automatische Downloads f\u00fcr diese Mod sind pausiert. Lass den Schutz aktiviert und pr\u00fcfe den Verlauf deines Virenschutzes.
 msg.deleteAddon|{0} deaktivieren und installierte Dateien l\u00f6schen?
 msg.closeModGame|Zuerst das Spiel schlie\u00dfen.
@@ -292,11 +292,11 @@ msg.shaderEmpty|Noch nichts vorzubereiten. Beim Spielen werden die verwendeten S
 msg.shaderStall|Seit 60 Sekunden kein Fortschritt. Mit \u201e{0}\u201c erneut versuchen. Bei erneutem Stillstand mit \u201e{1}\u201c die Compilerprotokolle speichern.
 msg.waitGpuUpdate|Warte, bis die GPU-Pr\u00fcfung abgeschlossen ist, und versuche es erneut, um die Engine zu aktualisieren.
 msg.benchSave|Benchmark abgebrochen. Spielstand SARC0015 konnte nicht vorbereitet werden. Entpacke die vollst\u00e4ndige Version mit bench/save in einen beschreibbaren Ordner und pr\u00fcfe den Spielordner.
-msg.viseMultiplayer|VISE wurde \u00fcbersprungen, weil die Datei f\u00fcr die Mehrspielerkompatibilit\u00e4t fehlt. Deaktiviere den Mehrspielermodus oder stelle das vollst\u00e4ndige Jaxe-Paket wieder her, um das Men\u00fc zu nutzen.
+msg.viseMultiplayer|VISE wurde \u00fcbersprungen, weil die Datei f\u00fcr die Mehrspielerkompatibilit\u00e4t fehlt. Deaktiviere den Mehrspielermodus oder stelle das vollst\u00e4ndige BUNT-Paket wieder her, um das Men\u00fc zu nutzen.
 msg.viseBusy|VISE konnte f\u00fcr den Mehrspielermodus nicht entfernt werden. Schlie\u00dfe Programme, die die Dateien verwenden, und versuche es erneut.
 msg.visePatchMismatch|F\u00fcr diese VISE-Version gibt es keinen passenden Mehrspieler-Patch. Deaktiviere den Mehrspielermodus, um das Men\u00fc zu nutzen.
 msg.viseMinimum|VISE {0} oder neuer erforderlich. Aktualisiere VISE unter Werkzeuge.
-msg.viseConflict|VISE wurde \u00fcbersprungen. Jaxe konnte bin\\{0} nicht \u00fcberpr\u00fcfen und hat die Datei unver\u00e4ndert gelassen. Wenn sie zu einer anderen Mod geh\u00f6rt, deaktiviere VISE oder verschiebe die Datei vor der Verwendung von VISE aus dem Ordner bin.
+msg.viseConflict|VISE wurde \u00fcbersprungen. BUNT konnte bin\\{0} nicht \u00fcberpr\u00fcfen und hat die Datei unver\u00e4ndert gelassen. Wenn sie zu einer anderen Mod geh\u00f6rt, deaktiviere VISE oder verschiebe die Datei vor der Verwendung von VISE aus dem Ordner bin.
 msg.shaderOffer|Die Shader-Einstellungen haben sich ge\u00e4ndert. Bekannte Shader jetzt vorbereiten, um Ruckler zu verringern? Andernfalls bereitet das Spiel sie bei Bedarf vor.
 msg.shaderReset|Der gesamte Cache wurde unter {0} gesichert. Das Spiel baut ihn bei Bedarf neu auf. Der n\u00e4chste Start kann l\u00e4nger dauern.
 tool.Shader Cache Folder|Shader-Cache-Ordner
@@ -316,7 +316,7 @@ tooldesc.Import Save|W\u00e4hle eine zip mit deinem Save (die SARC0000~...-Ordne
 tool.Reset All Settings|Alles zur\u00fccksetzen
 tooldesc.Reset All Settings|Jede Launcher-Einstellung zur\u00fcck auf Standard (Spielordner, Cache-Ordner und Design bleiben). Im Spiel setzt F10 > Controls > Reset auch die eigenen Einstellungen des Spiels zur\u00fcck.
 tool.Load Save Preset|Save-Preset laden
-tooldesc.Load Save Preset|Starte mit einem der mit jaxe gelieferten Saves (saves\\presets): zwei Saves vom Story-Anfang, ein 70-%-Save oder ein 100-%-Save. Dein jetziger Save wird vorher gesichert.
+tooldesc.Load Save Preset|Starte mit einem der mit BUNT gelieferten Saves (saves\\presets): zwei Saves vom Story-Anfang, ein 70-%-Save oder ein 100-%-Save. Dein jetziger Save wird vorher gesichert.
 tool.Open Mods Folder|Mods-Ordner \u00f6ffnen
 tooldesc.Open Mods Folder|Mods: Leg die .dll oder .asi einer Mod hier ab; sie l\u00e4dt beim n\u00e4chsten Spielstart (Mods > Mods schaltet alle aus). Teile Mods als diese Dateien.
 tool.AMD Fluid Motion Frames|AMD Fluid Motion Frames
@@ -334,7 +334,7 @@ tooldesc.Export Settings|Speichert alle Launcher-Einstellungen in einer Datei (z
 tool.Import Settings|Settings importieren
 tooldesc.Import Settings|L\u00e4dt Launcher-Einstellungen aus einer exportierten Datei. Dein Spielordner, Shader-Cache-Ordner und die Erweiterten Schalter bleiben, wie sie sind.
 tool.Check Updates|Nach Updates suchen
-tooldesc.Check Updates|Sucht nach einem neueren Release. Deine Einstellungen, Saves, dein Shader-Cache und deine Logs bleiben. Hinweis: Das Update \u00fcberschreibt jaxe.ps1 mit dem Standard-Launcher; sichere die Datei oder installiere jaxe+ danach neu.
+tooldesc.Check Updates|Sucht nach einem neueren Release. Deine Einstellungen, Saves, dein Shader-Cache und deine Logs bleiben. Hinweis: Das Update \u00fcberschreibt jaxe.ps1 mit dem Standard-Launcher; sichere die Datei oder installiere BUNT+ danach neu.
 ctl.note|Standardbelegung (v2026.12.09.2) f\u00fcr Controller-Layout 1/3. Live im Spiel neu belegen \u00fcber F10 -> Controls (F10 -> Controls -> Reset stellt den Standard wieder her) oder bin\\bindings.ini bearbeiten (Tasten durch Komma getrennt).
 ctl.noBindings|bindings.ini wurde noch nicht erstellt. Sie erscheint im Ordner bin, sobald du im Spiel eine Taste \u00e4nderst (F10 > Controls) oder nach dem ersten Spielstart mit dieser Version.
 sw.title|Schalter - JAXE_-Referenz

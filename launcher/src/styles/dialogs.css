@@ -15,10 +15,25 @@
 
 .dialog[open] {
   display: flex;
+  animation: dialog-open calc(190ms / var(--speed)) var(--ease);
 }
 
 .dialog::backdrop {
   background: var(--veil);
+  animation: veil-in var(--pace) var(--ease);
+}
+
+@keyframes dialog-open {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+}
+
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .dialog-head {

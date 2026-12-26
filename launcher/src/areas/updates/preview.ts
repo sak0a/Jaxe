@@ -32,7 +32,7 @@ const notes = `Use **Auto** for the engine unless you had a reason to pick one. 
 ## Update
 
 1. Close the game.
-2. Use **Tools → Check Updates**.
+2. Use **Support & Updates → Check Updates**.
 `;
 
 const state: Releases = { loading: false, error: null, more: false, local: null, list: [] };
@@ -51,7 +51,7 @@ function load(want: "any" | "new" | "older", world: World): null {
 }
 
 async function install(id: string, { step, pause }: Stage): Promise<void> {
-  const file = `jaxe-v${id}.zip`;
+  const file = `BUNT-v${id}.zip`;
   for (let part = 0; part <= 1; part += 0.05) {
     step(text("app.download", file), part);
     await pause(90);

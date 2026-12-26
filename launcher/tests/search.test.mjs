@@ -2,12 +2,64 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, test } from "node:test";
 import { allCards, searchEntries } from "../src/state/entries.ts";
-import { setLanguage } from "../src/state/i18n.ts";
-import { rows } from "../src/state/schema.ts";
+import { setLanguage, t } from "../src/state/i18n.ts";
+import { rows, schema } from "../src/state/schema.ts";
 import { near, normalize, searcher } from "../src/state/search.ts";
 
 const find = (query) => searcher(searchEntries(allCards()))(query);
 afterEach(() => setLanguage("English"));
+
+test("management pages keep tool IDs searchable at their new destinations", () => {
+  const tools = allCards().filter(({ id }) => id.startsWith("Tools/"));
+  assert.deepEqual(tools.map(({ id }) => id), [...schema.tools.map(({ name }) => "Tools/" + name), "Tools/Benchmark History"]);
+  const search = searcher(searchEntries(tools));
+  for (const [page, name] of Object.entries({
+    Saves: "Save Profiles", Shaders: "Compile Shaders", Play: "Preview Launch",
+    Controls: "Import Bindings", Mods: "Mod Order", System: "Export Settings",
+    Neural: "Get AMD-NR Suite", Tools: "Send Feedback",
+  })) {
+    const card = tools.find(({ id }) => id === "Tools/" + name);
+    assert.equal(card.page, page);
+    assert.ok(search(card.name).includes(card.id));
+  }
+});
+
+test("Play separates launch tools from the two searchable benchmark actions", () => {
+  const cards = allCards();
+  const playTools = cards.filter(({ page, id }) => page === "Play" && id.startsWith("Tools/"));
+  const groups = Map.groupBy(playTools, (card) => card.group);
+  assert.deepEqual([...groups].map(([group, entries]) => [group, entries.map((card) => card.name)]), [
+    ["Launch Tools", ["Preview Launch", "Resume Previous Launch", "Copy Launch Info"]],
+    ["Benchmarks", ["Start Benchmark Preset", "Benchmark History"]],
+  ]);
+  assert.ok(find("benchmark history").includes("Tools/Benchmark History"));
+});
+
+test("Support & Updates has six actions and the other eight are searchable on their own pages", () => {
+  const cards = allCards().filter(({ id }) => id.startsWith("Tools/"));
+  const search = searcher(searchEntries(cards));
+  assert.equal(t("nav.Tools"), "Support & Updates");
+  assert.equal(t("page.Tools.title"), t("nav.Tools"));
+  assert.deepEqual(cards.filter(({ page }) => page === "Tools").map(({ group, name }) => [group, name]), [
+    ["Diagnostics", "Save Logs"], ["Diagnostics", "Open Logs"],
+    ["Support", "Send Feedback"], ["Support", "Tester Login"],
+    ["Launcher Updates", "Switch Version"], ["Launcher Updates", "Check Updates"],
+  ]);
+  for (const [page, names] of Object.entries({
+    System: ["Portable Profile", "Reset All Settings", "Create Desktop Shortcut", "Update DirectX"],
+    Play: ["Copy Launch Info"],
+    Graphics: ["Get XeSS"],
+    Mods: ["Get Custom Radio"],
+    "Frame generation": ["AMD Fluid Motion Frames"],
+  })) {
+    for (const name of names) {
+      const card = cards.find(({ id }) => id === "Tools/" + name);
+      assert.equal(card.page, page);
+      assert.ok(search(name).includes(card.id));
+    }
+  }
+  assert.ok(search("dependencies").includes("Tools/Update DirectX"));
+});
 
 test("every setting is found by its own name", () => {
   const search = searcher(searchEntries(allCards()));

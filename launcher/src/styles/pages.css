@@ -152,6 +152,10 @@
   gap: var(--s12);
 }
 
+.fit-tools .cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+}
+
 .tool {
   display: flex;
   align-items: flex-start;

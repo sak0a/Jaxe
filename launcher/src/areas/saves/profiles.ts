@@ -17,15 +17,12 @@ export interface Profiles {
 
 export type ProfileChange = { what: "new" | "copy" | "rename" | "select"; id: string; name: string };
 
-export async function openProfiles(app: App): Promise<void> {
-  const known = await app.run<Profiles>("saves.profiles");
-  if (!known) return;
-  const done = new AbortController();
+export function profileForm(app: App, known: Profiles, finish: () => void, autofocus = false) {
   const [group, label] = [newId("profile"), newId("name")];
   const choices = known.profiles.map(({ id, name }, i) => {
     const input = h("input", { attrs: { type: "radio", name: group, value: id } });
     input.checked = id === known.active;
-    input.autofocus = known.active ? input.checked : i === 0;
+    input.autofocus = autofocus && (known.active ? input.checked : i === 0);
     return { input, element: h("label", { class: "saves-profile" }, input, h("span", { class: "saves-mark" }), h("span", { class: "saves-name" }, name)) };
   });
   const name = h("input", { class: "text", attrs: { type: "text", id: label, maxlength: 24, autocomplete: "off", spellcheck: "false" } });
@@ -36,7 +33,7 @@ export async function openProfiles(app: App): Promise<void> {
     working = true;
     const id = choices.find(({ input }) => input.checked)?.input.value ?? "";
     // It stays open when that did not work, so the name can be corrected.
-    if (await app.job("saves.profile", { what, id, name: name.value } satisfies ProfileChange)) done.abort();
+    if (await app.job("saves.profile", { what, id, name: name.value } satisfies ProfileChange)) finish();
     working = false;
   };
   const body = h(
@@ -56,11 +53,19 @@ export async function openProfiles(app: App): Promise<void> {
       ),
     ),
   );
+  return { body, select: () => void change("select") };
+}
+
+export async function openProfiles(app: App): Promise<void> {
+  const known = await app.run<Profiles>("saves.profiles");
+  if (!known) return;
+  const done = new AbortController();
+  const { body, select } = profileForm(app, known, () => done.abort(), true);
   await openDialog({
     title: t("tool.Save Profiles"),
     width: 730,
     body,
     signal: done.signal,
-    buttons: [{ text: t("save.Select"), look: "accent", click: () => void change("select") }, { text: t("fb.cancel") }],
+    buttons: [{ text: t("save.Select"), look: "accent", click: select }, { text: t("fb.cancel") }],
   });
 }

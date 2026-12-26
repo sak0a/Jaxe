@@ -8,7 +8,7 @@ import { t } from "../state/i18n.ts";
 
 /**
  * Who is logged in with Fluxer, at the foot of the sidebar on every page. It opens the login's dialog, which has the way
- * out. Without a login there is nothing: only testers need one, and they find it under Tools. `leave` takes the focus
+ * out. Without a login there is nothing: only testers need one, and they find it under Support & Updates. `leave` takes the focus
  * when the entry goes while it has it.
  */
 export function account(app: App, leave: () => void) {

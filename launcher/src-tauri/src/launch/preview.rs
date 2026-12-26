@@ -163,7 +163,7 @@ pub fn launch_info(ctx: &Ctx) -> String {
         s("Ultrawide")
     };
     let mut lines = vec![
-        format!("jaxe launch info ({now})"),
+        format!("BUNT launch info ({now})"),
         format!("GPU: {} ({})", hw.gpu, profile::generation(hw.generation)),
         crate::hardware::rebar_report(ctx),
         format!("VRAM: {memory}"),
@@ -231,7 +231,7 @@ mod tests {
             .unwrap();
         let text = launch_info(&test);
         let has = |line: &str| assert!(text.split("\r\n").any(|l| l == line), "{line} in {text}");
-        assert!(text.starts_with("jaxe launch info (2"));
+        assert!(text.starts_with("BUNT launch info (2"));
         has("GPU: AMD Radeon RX 9070 XT (RDNA4)");
         has("VRAM: 16 GB");
         has("RAM: 32 GB, CPU threads: 16");

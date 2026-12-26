@@ -33,7 +33,38 @@ pub fn places() -> impl Iterator<Item = Place<'static>> {
         base: "Off",
         choices: &ON_OFF,
     };
-    schema().places().chain([at_play])
+    window_places().chain([at_play])
+}
+
+/// Match the UI regrouping in src/state/schema.ts without changing the generated PowerShell schema.
+pub(super) fn window_places() -> impl ExactSizeIterator<Item = Place<'static>> {
+    static ROWS: std::sync::LazyLock<Vec<Place<'static>>> = std::sync::LazyLock::new(|| {
+        let mut rows: Vec<_> = schema().places().collect();
+        for row in &mut rows {
+            if matches!(row.key, "Theme" | "Language" | "UiScale" | "AutoHideHelp") {
+                row.page = "Customization";
+                row.section = "Appearance";
+            }
+        }
+        for (key, destination) in [
+            ("AddAutoUpdate", "Mods and content"),
+            ("CameraFov", "Camera and picture"),
+            ("Anisotropy", "Textures and world"),
+            ("D_upscaler_sharpening", "Upscaling"),
+        ] {
+            let from = rows.iter().position(|row| row.key == key).unwrap();
+            let mut row = rows.remove(from);
+            let to = rows
+                .iter()
+                .rposition(|other| other.section == destination)
+                .unwrap();
+            row.page = rows[to].page;
+            row.section = destination;
+            rows.insert(to + 1, row);
+        }
+        rows
+    });
+    ROWS.iter().copied()
 }
 
 fn pages() -> Vec<&'static str> {

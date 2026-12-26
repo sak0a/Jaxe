@@ -89,7 +89,7 @@ fn pandamart_rejects_a_zip_without_installable_files() {
     assert_eq!(
         failure,
         [
-            "PandaMart could not be installed: the mod is packed differently now: it needs a Jaxe update."
+            "PandaMart could not be installed: the mod is packed differently now: it needs a BUNT update."
         ]
     );
     assert!(!place.root().join("addons/AddPandaMart/files").exists());

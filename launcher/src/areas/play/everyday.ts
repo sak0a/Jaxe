@@ -19,9 +19,9 @@ function pageLink(app: App, page: Page): HTMLElement {
   return button({ text: name, glyph: page.icon, look: "ghost", tip: t("play.everydayPage", name), click: () => app.show(page.key) });
 }
 
-export function everydaySection(app: App): View {
+export function everydaySection(app: App, fields: readonly string[] = EVERYDAY): View {
   const [label, more] = [newId("everyday"), newId("everyday")];
-  const placed = everydayRows();
+  const placed = everydayRows().filter(({ row }) => fields.includes(row.key));
   const views = placed.map(({ row }) => settingRow(app, row));
   const pages = [...new Set(placed.map(({ page }) => page))];
   const element = h(

@@ -32,12 +32,12 @@ function out(world: World, key: string): Text | null {
 const mod = (world: World, key: string): KnownMod => ({ key, version: versions[key] ?? "", there: key in versions, out: out(world, key) });
 
 let files = [
-  "C:\\Games\\jaxe\\mods\\night-traffic.asi",
-  "C:\\Games\\jaxe\\mods\\vehicle-names.dll",
-  "C:\\Games\\jaxe\\bin\\mods\\a-mod-with-a-name-that-is-much-longer-than-the-names-of-most-other-mods.dll",
+  "C:\\Games\\BUNT\\mods\\night-traffic.asi",
+  "C:\\Games\\BUNT\\mods\\vehicle-names.dll",
+  "C:\\Games\\BUNT\\bin\\mods\\a-mod-with-a-name-that-is-much-longer-than-the-names-of-most-other-mods.dll",
   "C:\\Users\\Player\\AppData\\Local\\jaxe\\mods\\prone-firing.asi",
   "C:\\Users\\Player\\AppData\\Local\\jaxe\\mods\\vehicle-names.dll",
-  "C:\\Games\\jaxe\\mods\\quicksave.dll",
+  "C:\\Games\\BUNT\\mods\\quicksave.dll",
 ];
 
 const numbers: string[] = [];
@@ -105,7 +105,7 @@ const update = (name: string, end: Text) => (_: never, world: World) =>
   });
 
 export const preview: PreviewArea = {
-  refresh: (world) => world.fact("addons", { menuKey: "F5", mods: catalog.mods.map(({ key }) => mod(world, key)), adding, installed: { mods: installed(), broken: null, stops: false }, found: ["fp-drivecam"] }),
+  refresh: (world) => world.fact("addons", { menuKey: "F5", viseInstalled: "v0.9.9", viseLatest: "v0.9.10", mods: catalog.mods.map(({ key }) => mod(world, key)), adding, installed: { mods: installed(), broken: null, stops: false }, found: ["fp-drivecam"] }),
   actions: {
     look: () => null,
     mod: ({ key }: { key: string }, world) => mod(world, key),
@@ -177,7 +177,7 @@ export const preview: PreviewArea = {
         stage.step(text("addons.add.placing"));
         await stage.pause(400);
         const names = plan.mods.map(({ name }) => name);
-        files = [...files, ...names.map((name) => `C:\\Games\\jaxe\\mods\\${name}`).filter((file) => !files.includes(file))];
+        files = [...files, ...names.map((name) => `C:\\Games\\BUNT\\mods\\${name}`).filter((file) => !files.includes(file))];
         order = [...order, ...names.filter((name) => !order.some((rule) => rule.name === name)).map((name) => ({ name, on: true, needs: "" }))];
         adding = null;
         return text(isOn(world, "Mods") ? "addons.add.done" : "addons.add.doneOff", names.join(", "));

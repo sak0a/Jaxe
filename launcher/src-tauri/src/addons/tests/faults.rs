@@ -428,10 +428,10 @@ fn a_start_without_a_network_says_what_is_missing_and_goes_on() {
         ui.told(),
         [
             "The mod menu (VISE) could not be used: it could not be downloaded (offline).\nThe game starts without it.",
-            "Kerosene could not be installed or activated. Close the game and retry Tools > Update Kerosene.",
+            "Kerosene could not be installed or activated. Close the game and retry Mods > Add-ons > Update Kerosene.",
             "These mods are not in this start:\nViceNet: it needs Mod menu (VISE) on.",
             &format!(
-                r"bin\D3D12 is not the DirectX 12 Agility SDK {version} this build runs with. The game may not start. Check your connection and folder permissions, then retry Tools > Update DirectX."
+                r"bin\D3D12 is not the DirectX 12 Agility SDK {version} this build runs with. The game may not start. Check your connection and folder permissions, then retry System > Dependencies > Update DirectX."
             ),
         ]
     );

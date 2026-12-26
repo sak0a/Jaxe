@@ -18,6 +18,7 @@ export function place(popup: HTMLElement, anchor: { left: number; top: number; b
   const above = top - gap - EDGE;
   const up = wanted > below && above > below;
   const high = Math.min(wanted, Math.max(60, up ? above : below));
+  popup.dataset.side = up ? "above" : "below";
   popup.style.maxHeight = `${high}px`;
   popup.style.left = `${Math.max(EDGE, Math.min(left, width - popup.offsetWidth - EDGE))}px`;
   popup.style.top = `${up ? top - gap - high : bottom + gap}px`;

@@ -23,6 +23,9 @@ pub struct Session {
     pub minutes: i64,
     /// Frames per second over the whole session, and in busy places when there were enough of them.
     pub avg: i64,
+    /// Highest five-second reading and up to 96 chronological bucket averages.
+    pub peak: i64,
+    pub samples: Vec<i64>,
     pub busy: Option<i64>,
     /// Frames that took half a second or more.
     pub freezes: i64,
@@ -192,6 +195,12 @@ impl Tally {
         Some(Session {
             when: when.format("%Y-%m-%dT%H:%M:%S").to_string(),
             minutes: whole(minutes),
+            peak: whole(self.all.iter().copied().fold(0.0, f64::max)),
+            samples: self
+                .all
+                .chunks(self.all.len().div_ceil(96).max(1))
+                .map(|group| whole(group.iter().sum::<f64>() / group.len() as f64))
+                .collect(),
             avg: whole(self.all.iter().sum::<f64>() / self.all.len() as f64),
             busy: middle
                 .filter(|_| self.busy.len() >= 3)
@@ -274,6 +283,18 @@ mod tests {
             test.facts()["lastSession"]["session"]["when"],
             "2026-12-24T18:00:00"
         );
+    }
+
+    #[test]
+    fn sampled_peak_keeps_spikes_even_when_the_graph_is_reduced() {
+        let test = testing::ctx("play-graph");
+        let body = log(60.0).repeat(100) + &log(120.0) + &log(30.0);
+        let file = test.file("run-20261224-180000.log.err", body);
+        let run = read(&file).unwrap();
+        assert_eq!(run.peak, 120);
+        assert_eq!(run.samples.len(), 51);
+        assert_eq!(run.samples.last(), Some(&75));
+        assert_eq!(run.avg, 60);
     }
 
     #[test]

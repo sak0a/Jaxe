@@ -306,7 +306,7 @@ $Version = if (Test-Path -LiteralPath "$Root\version.txt") { $v = (Get-Content -
 $ReportUrl = ''
 $BuiltinReportUrl = $ReportUrl
 if ($env:JAXE_REPORT_URL -match '^https://') { $ReportUrl = $env:JAXE_REPORT_URL }
-function Show-Msg($text, $buttons = 'OK', $icon = 'Information') { [Windows.Forms.MessageBox]::Show($text, 'jaxe', $buttons, $icon) }
+function Show-Msg($text, $buttons = 'OK', $icon = 'Information') { [Windows.Forms.MessageBox]::Show($text, 'BUNT', $buttons, $icon) }
 # The Detail page marks the top quality choice with a star (U+2605); the game and the saved values never see it.
 function Remove-Star($v) { ([string]$v) -replace ('^' + [char]0x2605 + '\s*'), '' }
 
@@ -1062,7 +1062,7 @@ function ConvertFrom-GpuProbe([string]$text, [string]$failure) {
         $type = 'Dedicated GPU'
     } else { $type = 'GPU type unverified' }
 
-    $tip = @("Jaxe GPU: $gpu ($type)", "D3D12 GPU upload support: $upload")
+    $tip = @("BUNT GPU: $gpu ($type)", "D3D12 GPU upload support: $upload")
     if ($vk.Success) {
         $tip += "Vulkan $($vk.Groups[2].Value) ($vkKind)"
         if ($vk.Groups[3].Value) { $tip += "Vulkan driver: $($vk.Groups[3].Value)" }
@@ -1074,7 +1074,7 @@ function ConvertFrom-GpuProbe([string]$text, [string]$failure) {
             $reason = if ($total -eq '0') { 'DXGI did not report a dedicated VRAM size.' }
                 elseif ($vkKind -eq 'discrete') { 'Vulkan reported no CPU-visible local VRAM heap.' }
                 elseif ($vkKind) { 'Vulkan could not identify a dedicated GPU.' }
-                else { 'This engine returned no Vulkan measurement. Check for a Jaxe or GPU driver update.' }
+                else { 'This engine returned no Vulkan measurement. Check for a BUNT or GPU driver update.' }
         }
         # On discrete hardware GPU upload support implies CPU-accessible VRAM.
         # It cannot tell us a size, and UMA GPUs can support uploads too.
@@ -1169,7 +1169,7 @@ function Get-RebarDetails($result, $system) {
     }
     $notice = @()
     if ($hw.Gpu -and $result.Gpu -and $hw.Gpu -ne $result.Gpu -and $hw.Gpu -ne $driver.Name) {
-        $notice += "Jaxe uses $($result.Gpu)"
+        $notice += "BUNT uses $($result.Gpu)"
         $tip += "Launcher profile GPU: $($hw.Gpu). DirectX selected a different adapter."
     } elseif ($hw.VideoControllers.Count -gt 1 -or ($result.Pci -and !$driver.Name)) {
         $others = $hw.VideoControllers | Where-Object { $_.Name -notin $result.Gpu,$driver.Name } | ForEach-Object { $_.Name }
@@ -1183,7 +1183,7 @@ function Get-RebarDetails($result, $system) {
     if ($result.State -in 'limited','partial') {
         $firmware = switch ($system.Boot) {
             'Legacy BIOS' { 'Windows started in legacy mode. Check your PC maker''s UEFI migration instructions before changing CSM (legacy boot support). Switching it off can prevent Windows from starting.' }
-            'UEFI' { 'Windows already boots in UEFI mode. If your GPU software reports ReBAR off, check your motherboard guide for Above 4G Decoding, Re-Size BAR and CSM (legacy boot support). Jaxe cannot read those switches.' }
+            'UEFI' { 'Windows already boots in UEFI mode. If your GPU software reports ReBAR off, check your motherboard guide for Above 4G Decoding, Re-Size BAR and CSM (legacy boot support). BUNT cannot read those switches.' }
             default { 'Run msinfo32 and check BIOS Mode. Consult your PC maker before changing boot settings.' }
         }
     }
@@ -1193,10 +1193,10 @@ function Get-RebarDetails($result, $system) {
     $minBuild = 26080
     $summary = 'Direct GPU uploads unverified'
     $color = 'MutedBrush'
-    $action = 'Jaxe could not verify direct upload support. It checks again when you play and can use regular copies.'
+    $action = 'BUNT could not verify direct upload support. It checks again when you play and can use regular copies.'
     if ($result.Upload -eq 'yes') {
         $summary = 'Direct GPU uploads supported'
-        $action = 'DirectX 12 supports direct uploads. Under Graphics > GPU uploads, Auto lets Jaxe use them when memory is available. Off requests regular copies.'
+        $action = 'DirectX 12 supports direct uploads. Under Graphics > GPU uploads, Auto lets BUNT use them when memory is available. Off requests regular copies.'
     } elseif ($result.Upload -eq 'no') {
         $summary = 'Direct GPU uploads unavailable'
         $color = 'WarnBrush'
@@ -1206,11 +1206,11 @@ function Get-RebarDetails($result, $system) {
             $summary = 'Direct uploads need newer Windows'
             $action = "You have $os. DirectX 12 needs build $minBuild or later for direct uploads. A BIOS or driver change alone cannot add them. For this optional feature, use Windows 11 24H2 or newer with a compatible driver."
         } elseif ($result.State -in 'shared','nonlocal') {
-            $action = 'DirectX 12 reports no upload support on this adapter. Jaxe can use regular copies.'
+            $action = 'DirectX 12 reports no upload support on this adapter. BUNT can use regular copies.'
         } elseif ($result.State -in 'limited','partial') {
             $action = 'Windows meets the build requirement. Direct uploads on a dedicated graphics card also need ReBAR. Verify it first, then check the graphics driver.'
         } else {
-            $action = 'Windows meets the build requirement. DirectX 12 reports no support on this GPU without giving a specific reason. Check for a driver update, then restart Jaxe.'
+            $action = 'Windows meets the build requirement. DirectX 12 reports no support on this GPU without giving a specific reason. Check for a driver update, then restart BUNT.'
         }
     }
     [pscustomobject]@{
@@ -2984,7 +2984,7 @@ function Set-Vise($on, [switch]$Multiplayer) {
                 if (!(Test-ViseLoader $name $hash $ViseDir)) { throw 'unknown file' }
                 $loaders[$name] = $hash
             } catch {
-                $warning = 'VISE was skipped. Jaxe could not verify bin\{0} and left it unchanged. If it belongs to another mod, turn off VISE or move the file outside bin before using VISE.'
+                $warning = 'VISE was skipped. BUNT could not verify bin\{0} and left it unchanged. If it belongs to another mod, turn off VISE or move the file outside bin before using VISE.'
                 if ($script:i18n) { $warning = TL 'msg.viseConflict' $warning }
                 $script:viseWhy = $warning -f $name
                 $script:viseConflict = $name
@@ -3347,7 +3347,7 @@ function Update-Kerosene {
             Invoke-RestMethod 'https://api.github.com/repos/ACDevkit/Kerosene/releases/latest' -Headers @{ 'User-Agent' = 'jaxe-launcher' } -TimeoutSec 20
         } @() 25
         if ($script:closing) { return }
-        if ($rel.tag_name -and $rel.tag_name -ne $KeroseneTag) { $newer = " Kerosene $($rel.tag_name) is out upstream: it comes with a jaxe update (rebuilt without the pad combo and quick keys)." }
+        if ($rel.tag_name -and $rel.tag_name -ne $KeroseneTag) { $newer = " Kerosene $($rel.tag_name) is out upstream: it comes with a BUNT update (rebuilt without the pad combo and quick keys)." }
     } catch {}
     Show-Msg (((TL 'pkg.menuReady' 'Kerosene {0} is installed and checked.') -f $KeroseneTag) + $newer) | Out-Null
 }
@@ -3382,7 +3382,7 @@ function Get-Agility([bool]$force = $false) {
 }
 function Update-Agility {
     if (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue) { Show-Msg 'Close the game first, then update DirectX.' 'OK' 'Warning' | Out-Null; return }
-    if (Get-Agility $true) { Show-Msg ((TL 'pkg.sdkReady' 'DirectX 12 Agility SDK {0} is installed and checked (the version this jaxe build runs with).') -f $AgilityVer) | Out-Null }
+    if (Get-Agility $true) { Show-Msg ((TL 'pkg.sdkReady' 'DirectX 12 Agility SDK {0} is installed and checked (the version this BUNT build runs with).') -f $AgilityVer) | Out-Null }
     else { Show-Msg ((TL 'pkg.sdkFailed' 'Could not download or install DirectX 12 Agility SDK {0}. Check your connection, close programs using the D3D12 folder and retry Update DirectX.') -f $AgilityVer) 'OK' 'Warning' | Out-Null }
 }
 
@@ -4190,7 +4190,7 @@ function Initialize-AmdNrRuntime($runtime) {
             $source = $picker.FileName
             $valid = try { (Get-Sha256 $source) -in $AmdNrInputSha } catch { $false }
             if (-not $valid) {
-                Show-Msg 'Jaxe could not verify that file. Choose an original nvngx_dlssnr.dll version 310.9.16 or 310.8.0.' 'OK' 'Warning' | Out-Null
+                Show-Msg 'BUNT could not verify that file. Choose an original nvngx_dlssnr.dll version 310.9.16 or 310.8.0.' 'OK' 'Warning' | Out-Null
                 return 'Cancel'
             }
         }
@@ -4289,7 +4289,7 @@ function Set-AmdNr($nr, $envMap) {
         if ($script:uiReadyForMsg -and $nr.Runtime -and $nr.Runtime -ne 'Off') {
             Show-Toast 'Using your installed OptiScaler. Change neural rendering in its in-game menu.' 'E946'
         } else {
-            Show-Msg 'Jaxe found an existing OptiScaler installation in bin. Its settings take priority over the AMD-NR settings in Jaxe.' 'OK' 'Information' | Out-Null
+            Show-Msg 'BUNT found an existing OptiScaler installation in bin. Its settings take priority over the AMD-NR settings in BUNT.' 'OK' 'Information' | Out-Null
         }
         $script:OwnOpti = $true
         $script:OwnOptiFg = Test-OwnOptiFg $ini
@@ -5125,7 +5125,7 @@ function Start-Game($s, $hw, [string]$TuneInput, [switch]$Review, [switch]$Repla
         else { Show-Msg "The mod menu (VISE) could not be used: $($script:viseWhy)`nThe game starts without it." | Out-Null }
     }
     elseif (!$viseOn -and $s.ModMenu -eq 'On' -and $script:uiReadyForMsg) {
-        Show-Msg (TL 'msg.viseMultiplayer' 'VISE was skipped because the multiplayer compatibility file is missing. Turn off Multiplayer or restore the complete Jaxe release to use the menu.') 'OK' 'Warning' | Out-Null
+        Show-Msg (TL 'msg.viseMultiplayer' 'VISE was skipped because the multiplayer compatibility file is missing. Turn off Multiplayer or restore the complete BUNT release to use the menu.') 'OK' 'Warning' | Out-Null
     }
     # The window was closed while it waited for the mod menu's download: no game is started from a closed launcher.
     if ($script:closing) { return }
@@ -5797,7 +5797,7 @@ function Show-PortableSave($action) {
     $export = $action -eq 'Export'
     $picker = if ($export) { New-Object Windows.Forms.SaveFileDialog } else { New-Object Windows.Forms.OpenFileDialog }
     try {
-        $picker.Filter = 'Jaxe save (*.zip)|*.zip'
+        $picker.Filter = 'BUNT save (*.zip)|*.zip'
         if ($export) { $picker.FileName = "jaxe-save-$(Get-Date -Format yyyyMMdd-HHmmss).zip" }
         if ($picker.ShowDialog() -ne 'OK') { return }
         if ($export) {
@@ -5820,7 +5820,7 @@ function Import-SaveFrom($file, $quiet, [switch]$Restore) {
             $dir = Split-Path $src
             $src = @("$dir\data\$TitleId", "$(Split-Path $dir)\data\$TitleId") |
                 Where-Object { Test-Path -LiteralPath "$_\saves" } | Select-Object -First 1
-            if (!$src) { throw 'No separate saves found beside this executable. New Jaxe builds already share saves.' }
+            if (!$src) { throw 'No separate saves found beside this executable. New BUNT builds already share saves.' }
         } elseif ($src -like '*.zip') {
             Add-Type -AssemblyName System.IO.Compression.FileSystem
             [IO.Compression.ZipFile]::ExtractToDirectory($src, "$stage\in")
@@ -5831,7 +5831,7 @@ function Import-SaveFrom($file, $quiet, [switch]$Restore) {
         }
         $active = "$DataRoot\$TitleId\saves"
         if ($src -eq $active -or $src.StartsWith("$active\", [StringComparison]::OrdinalIgnoreCase)) {
-            throw 'That is the active Jaxe save. Pick another source.'
+            throw 'That is the active BUNT save. Pick another source.'
         }
         $account = Get-SaveAccount
         $storage = if ((Split-Path $src -Leaf) -eq 'saves') { "$(Split-Path $src)\storage" }
@@ -6000,7 +6000,7 @@ function Show-ReleaseSelector {
             return
         }
         $items = @(Get-LauncherReleases $result.Rows | Sort-Object Build -Descending)
-        $dlg = New-UiDialog (TL 'release.title' 'Switch Jaxe version') 620 560 -Resizable
+        $dlg = New-UiDialog (TL 'release.title' 'Switch BUNT version') 620 560 -Resizable
         $dlg.Win.MinWidth = 460; $dlg.Win.MinHeight = 340
         $layout = New-Grid @('*') @('Auto', '*')
         [void]$dlg.Body.Children.Add($layout)
@@ -7221,14 +7221,14 @@ function Get-LaunchDiagnosis([string]$tail, [string]$commitPrefix = '') {
     $diagnosis = ''
     if ($tail -match '(?im)no table of the pieces'' functions for this build \(pieces\): streamed buffers cannot be bound(?: \(build ([a-f0-9]{16})\))?') {
         $build = $Matches[1]
-        $diagnosis = TL 'msg.unsupportedBuild' 'Unsupported game build. Select a supported game folder or update Jaxe.'
+        $diagnosis = TL 'msg.unsupportedBuild' 'Unsupported game build. Select a supported game folder or update BUNT.'
         if ($build) { $diagnosis += " ($build)" }
     } elseif ($tail -match '(?im)^Error: Jaxe requires D3D12 enhanced barriers \(0x887A0004\)\.\s*$') {
-        $diagnosis = TL 'msg.enhancedBarriers' 'Jaxe requires Direct3D 12 enhanced barriers. Update your graphics driver or select a compatible GPU, then restart Jaxe.'
+        $diagnosis = TL 'msg.enhancedBarriers' 'BUNT requires Direct3D 12 enhanced barriers. Update your graphics driver or select a compatible GPU, then restart BUNT.'
     } elseif ($tail -match 'no compatible hardware adapter selected; D3D12 returned a software adapter') {
-        $diagnosis = TL 'msg.softwareAdapter' 'Windows selected a software renderer. Check that your hardware GPU is enabled and its display driver is installed, then restart Jaxe.'
+        $diagnosis = TL 'msg.softwareAdapter' 'Windows selected a software renderer. Check that your hardware GPU is enabled and its display driver is installed, then restart BUNT.'
     } elseif ($tail -match '(?im)^Error: (?:no replacement shaders:|the replacement shaders'' folder [^\r\n]* cannot be read:)') {
-        $diagnosis = TL 'msg.shaderFolder' 'Jaxe cannot load replacement shaders. Extract the full release ZIP with bin\shader-replace intact. If you set JAXE_SHADER_REPLACE, check that folder.'
+        $diagnosis = TL 'msg.shaderFolder' 'BUNT cannot load replacement shaders. Extract the full release ZIP with bin\shader-replace intact. If you set JAXE_SHADER_REPLACE, check that folder.'
     } elseif ($tail -match '(?im)^Error: precompile stalled during [^\r\n]* after 60s without progress\b') {
         $hint = TL 'msg.shaderStall' 'No progress for 60 seconds. Use {0} to retry. If it stalls again, use {1} to save the compiler logs.'
         $diagnosis = $hint -f (TL 'tool.Compile Shaders' 'Compile Shaders'), (TL 'tool.Save Logs' 'Save Logs')
@@ -7519,7 +7519,7 @@ function Get-LauncherParameterError($exception, $invocation, $stage) {
             [IO.File]::WriteAllText((Join-Path $dir.FullName 'last-error.txt'), "$([DateTime]::UtcNow.ToString('o')) $details")
         } catch { Write-Verbose 'Could not save launcher diagnostics' }
         # Startup can fail before the language tables are loaded.
-        $hint = 'PowerShell could not run a launcher command. Check that the drive is available. Extract the full Jaxe ZIP to a new writable folder and retry. If it happens again, report the details below.'
+        $hint = 'PowerShell could not run a launcher command. Check that the drive is available. Extract the full BUNT ZIP to a new writable folder and retry. If it happens again, report the details below.'
         if ($script:i18n -and $s -and (Get-Command TL -CommandType Function -ErrorAction SilentlyContinue)) {
             $hint = TL 'msg.parameterError' $hint
         }
@@ -7759,7 +7759,7 @@ function Initialize-LauncherLanguage([string]$language) {
 }
 $i18n['English']['nr.native'] = 'Native Mochi (experimental)'
 $i18n['English']['nr.nativePreset'] = 'Balanced runs before upscaling. Quality runs after it. Low latency runs at 75% before upscaling. Custom lets you reuse one frame with Model Interleave.'
-$i18n['English']['nr.managed'] = 'Choose {0} to edit preset values. When Jaxe manages AMD-NR, in-game menu changes last for one session.'
+$i18n['English']['nr.managed'] = 'Choose {0} to edit preset values. When BUNT manages AMD-NR, in-game menu changes last for one session.'
 function T($key) {
     $lang = ([string]$s.Language -replace '\s*\([^)]+\)$', '')
     $d = $script:i18n[$lang]
@@ -7809,7 +7809,7 @@ $help = @{
     CompileThreads = "Controls CPU threads for both Compile Shaders and Play. Auto adapts to your CPU and GPU. Max uses up to 32 threads, Fewer about half your CPU threads and Few about a quarter.`nMemory and driver limits still apply. If compilation crashes, try Few."
     ShaderOptimizer = "On every GPU, Auto and Combined apply PLACE followed by Split Joins to the screen probe lighting shader. Original disables both passes."
     WaveWidth      = "Advanced. How many lanes each shader wave uses on your card (Radeon runs 32 or 64, NVIDIA and Intel only 32).`nAuto: the widest your card runs (64 on Radeon), what every build has used so far. 32: shaders translated for 32-lane waves; on some Radeon cards and drivers this changes speed or fixes shader glitches (flicker, blocky reflections), on others it is slower.`nWARNING: changing this rebuilds every shader once (the first start after it takes as long as a fresh install), and again when you change it back. Leave it on Auto unless you are testing a shader problem."
-    Multiplayer    = "FasterMP online multiplayer (formerly sixm; jaxe's own build with story-mode traffic, people and police shared; GPL-3.0; downloaded from the jaxe release). On: in free roam its server browser opens by itself, or press F7 (controller: RB + d-pad up). Up/Down choose, Enter joins, R refreshes. F8 opens its console (it also toggles the car camera's auto-center). Story missions are off while it is on (console: story on). The mod menu (VISE) is not loaded while it is on (the two together crash at start).`nTools > Update Multiplayer gets its newest version. Turn on Mods (mods folder) on the Mods page. Off: not loaded."
+    Multiplayer    = "FasterMP online multiplayer (formerly sixm; BUNT's own build with story-mode traffic, people and police shared; GPL-3.0; downloaded from the BUNT release). On: in free roam its server browser opens by itself, or press F7 (controller: RB + d-pad up). Up/Down choose, Enter joins, R refreshes. F8 opens its console (it also toggles the car camera's auto-center). Story missions are off while it is on (console: story on). The mod menu (VISE) is not loaded while it is on (the two together crash at start).`nTools > Update Multiplayer gets its newest version. Turn on Mods (mods folder) on the Mods page. Off: not loaded."
     SpeckleFilter  = "Smooths dots under moving vehicles and in shade. Off by default. On costs about 2 fps on an RX 9070 XT, and small details can look a little softer."
     DepthOfField   = "The game's depth of field (the background or foreground blurred around what is in focus, in aiming, cutscenes and the phone camera). Off by default: everything sharp. Changing it rebuilds a few shaders once (seconds)."
     HeatHaze       = "The shimmer over hot roads and engines (heat haze). On by default, as the game has it. Off takes the game's own no-haze path: the picture and the sky stay as they were, without the wobble. Changing it rebuilds a few shaders once (seconds). Ported from VODKA (skuza)."
@@ -7826,14 +7826,14 @@ $help = @{
     ModMenu        = "VISE mod menu and script extender (third-party, MIT; downloaded once). Insert opens it. Your own Luau mods go in bin\scripts (Tools > Open VISE Scripts Folder). Offline single player only.`nOff: not loaded at all."
     Kerosene       = "Kerosene mod menu (third-party, MIT; downloaded once). F12 opens it; on a pad it is navigated once open (no pad combo opens it). Its quick actions have no key unless you pick one in its own settings. Needs Mods > Mods On; stays off while Multiplayer is on."
     AddProne       = "Lie down, crawl and shoot while lying down (Prone Firing by StuartVoid, from Zyder's and worldsmithh's work, GPL-3.0). F3, or hold A and press the left stick. Works without VISE. On by default and preinstalled. Off while Multiplayer is on. Third-party."
-    AddHustling    = "A street dealing career run from a phone app (Vice Hustling by sylvester, CC BY-NC 4.0). Needs Mod menu (VISE 0.5.0 or newer) and its Luau plugin. Off while Multiplayer is on. On: Jaxe downloads the newest release from its author's GitHub page (1 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
-    AddGarage      = "Four parking lots to buy for your cars, marinas for your boats and pictures in the delivery app (ViceGarage suite, MIT). NEEDS Mod menu (VISE) ON. WARNING: if the game saves without this mod, the cars and boats you keep in its lots and marinas are gone for good. Move them out before you turn it off, or turn on Multiplayer. Off while Multiplayer is on. On: Jaxe downloads the newest release from its author's GitHub page (4 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
-    AddEmotes      = "An emote wheel with over 150 dances and group emotes (VI Emotes by skicarver522, MIT). NEEDS Mod menu (VISE) ON. Off while Multiplayer is on. On: Jaxe downloads the newest release from its author's GitHub page (594 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
-    AddContractor  = "Hit contracts, disguises and stealth from a phone app (The Contractor by ZazaTsar, GPL-3.0, beta). NEEDS Mod menu (VISE) ON. Off while Multiplayer is on. On: Jaxe downloads the newest release from its author's GitHub page (4 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
-    AddProtagonist = "Play as a side character in place of either lead; F5 opens its menu (Protagonist Swap by Sweet-Victory, GPL-3.0). Works without VISE: Mods (mods folder), on by default, loads it. Off while Multiplayer is on. On: Jaxe downloads the newest release from its author's GitHub page (798 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
-    AddLeonida     = "A stock and crypto market on the phone (Leonida Exchange by Geovannisz, MIT). Its save repair helper is not installed. NEEDS Mod menu (VISE) ON. Off while Multiplayer is on. On: Jaxe downloads the newest release from its author's GitHub page (43 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
-    AddPandaMart   = "Buy houses, vehicles, pets, guards and furniture from a phone shop (PandaMart by Leering). Version 8 needs Mod menu (VISE 0.9.8 or newer). Older releases use the mods folder. Off while Multiplayer is on. On: Jaxe downloads the newest release from its author's GitHub page (291 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
-    AddViceNet     = "Talk to people in the city and they answer (ViceNet by trevaun23, MIT). Needs an AI provider key or a local AI model, set up at http://localhost:8080 while the game runs. With an online provider, what you say and type is sent to that provider. NEEDS Mod menu (VISE) ON. Off while Multiplayer is on. On: Jaxe downloads the newest release from its author's GitHub page (14 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
+    AddHustling    = "A street dealing career run from a phone app (Vice Hustling by sylvester, CC BY-NC 4.0). Needs Mod menu (VISE 0.5.0 or newer) and its Luau plugin. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (1 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
+    AddGarage      = "Four parking lots to buy for your cars, marinas for your boats and pictures in the delivery app (ViceGarage suite, MIT). NEEDS Mod menu (VISE) ON. WARNING: if the game saves without this mod, the cars and boats you keep in its lots and marinas are gone for good. Move them out before you turn it off, or turn on Multiplayer. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (4 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
+    AddEmotes      = "An emote wheel with over 150 dances and group emotes (VI Emotes by skicarver522, MIT). NEEDS Mod menu (VISE) ON. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (594 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
+    AddContractor  = "Hit contracts, disguises and stealth from a phone app (The Contractor by ZazaTsar, GPL-3.0, beta). NEEDS Mod menu (VISE) ON. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (4 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
+    AddProtagonist = "Play as a side character in place of either lead; F5 opens its menu (Protagonist Swap by Sweet-Victory, GPL-3.0). Works without VISE: Mods (mods folder), on by default, loads it. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (798 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
+    AddLeonida     = "A stock and crypto market on the phone (Leonida Exchange by Geovannisz, MIT). Its save repair helper is not installed. NEEDS Mod menu (VISE) ON. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (43 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
+    AddPandaMart   = "Buy houses, vehicles, pets, guards and furniture from a phone shop (PandaMart by Leering). Version 8 needs Mod menu (VISE 0.9.8 or newer). Older releases use the mods folder. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (291 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
+    AddViceNet     = "Talk to people in the city and they answer (ViceNet by trevaun23, MIT). Needs an AI provider key or a local AI model, set up at http://localhost:8080 while the game runs. With an online provider, what you say and type is sent to that provider. NEEDS Mod menu (VISE) ON. Off while Multiplayer is on. On: BUNT downloads the newest release from its author's GitHub page (14 MB). Third-party: report problems to its author. Story mode, game version 1.0.2.1."
     AddAutoUpdate  = "On: Play checks GitHub at most every 6 hours for newer releases of the community mods you have turned on, and installs them. Off: they change only when you press Update."
     Ultrawide      = "Renders at an ultrawide size with the right field of view and HUD (VI-Ultrawide's patches, built into jaxe: nothing to download).`nAuto uses this monitor's aspect ratio and caps its height at the selected resolution (only if wider than 16:9). Off: 16:9 with black bars at the sides. Heavier than 16:9: pair with FSR or XeSS.`nCan break the pause map; turn Off if something looks wrong."
     D_texture_detail = "Texture sharpness. Lower settings save video memory."
@@ -7864,7 +7864,7 @@ $help = @{
     D_upscaler_sharpening = "Applies to FSR and DLSS. XeSS and the game's own upscaler ignore this setting. Adjust in 10% steps from 0% (off) to 100%. Profile uses the profile's value."
     RayTracing     = "The game's ray-traced lighting, reflections and shadows. Not a launcher choice: with it off the lighting turns black.`nOn: the game's own. Off: runs the Series S profile, the game's own mode without ray tracing (fastest, a little less detail).`nProfile: On with High end (Series X), Off with Low end (Series S)."
     DebugMode      = "For reporting a new problem (crash or not): the game writes everything it can into its log (what each part of the frame cost on the card, pipelines, memory, dropped draws, crash data, every thread's state at 2, 10 and 30 minutes). Slower and big logs: turn it on, play until the problem shows, close the game and send the logs (Tools > Save Logs). Turn it off for normal play."
-    CrashReports   = "After a crash, the launcher can send a crash report to the developers of this jaxe build: the newest logs and settings (what you were doing, why it crashed, this PC's graphics card, processor and memory), with your user name, the PC's name and network addresses taken out.`nAsk prompts when the game crashes, or the next time you open the launcher if it was closed. Always sends without asking. Never only offers to save the logs to your desktop."
+    CrashReports   = "After a crash, the launcher can send a crash report to the developers of this BUNT build: the newest logs and settings (what you were doing, why it crashed, this PC's graphics card, processor and memory), with your user name, the PC's name and network addresses taken out.`nAsk prompts when the game crashes, or the next time you open the launcher if it was closed. Always sends without asking. Never only offers to save the logs to your desktop."
     CrashData      = "Record GPU commands and capture extra data for a driver crash. This can lower FPS and create large files. Next game resets to Off as soon as the game starts. On keeps recording each time. The first AMD launch may record commands alone.`nTools > Save Logs keeps GPU captures in the full desktop ZIP."
     HdrPaperWhite  = "With HDR on: how bright menus, the HUD and white paper-like surfaces are, in nits. Raise it if the picture looks dim next to Windows; lower it in a dark room."
     PauseFps = "Maximum frame rate while paused or in the map and settings. Off keeps the game limit."
@@ -7876,7 +7876,7 @@ $help = @{
     Hdr            = "HDR10 picture on an HDR monitor. Turn HDR on in Windows first (Settings > System > Display > Use HDR); without it the picture stays SDR.`nMenus and HUD sit at 200 nits (Advanced: JAXE_HDR_PAPER_WHITE=80..500). Frame generation works with it."
     FirstPerson    = "Start in first-person view (the camera at the character's eyes). V (camera: near, far, first person) or the F10 menu switches it in the game."
     Prompts        = "Set Controls and Button icons to Auto to switch between PlayStation, Xbox and keyboard icons as you play. Pick a specific style to keep it. Restart after changing settings."
-    Intro          = "Choose Skip to bypass the intro videos. On a fresh profile, Jaxe uses bundled defaults to skip setup, the photosensitivity warning, privacy notices and terms. Choose Play for normal startup."
+    Intro          = "Choose Skip to bypass the intro videos. On a fresh profile, BUNT uses bundled defaults to skip setup, the photosensitivity warning, privacy notices and terms. Choose Play for normal startup."
     Ultimate       = "On: the game gets the Ultimate edition's content (the Ultimate upgrade and its add-on pack; saves made with them need them). Off: the standard edition only."
     UploadMode = 'Uploads move game data to your graphics card. Auto can skip an extra copy when supported. Staged uses queued copies for the feed. Off disables direct uploads for comparison. Regular uploads still work. See Play > This PC > ReBAR for support details.'
     DirectObjects = 'Auto follows the Radeon profile. On requests direct writes for eligible buffers. Off uses copies.'
@@ -7897,7 +7897,7 @@ $help = @{
     AmdNrEnabled      = "Loads AMD-NR (3zwr1/AMD-NR---OptiScaler Alpha0.3.5.8.32) alongside the game for XeSS frame generation from 2x up to 6x, Mochi / lmxxf / Daniel NeuralHub neural rendering, FSR 4 Fast, RTGI, GI and AMD Look.`nOffline single-player only. Disabled automatically during benchmarks. Requires downloading the AMD-NR Suite once."
     AmdNrProxy        = "Which proxy DLL name AMD-NR uses in bin\. winmm.dll is the safest default (avoids ReShade dxgi.dll and VISE xinput1_4.dll conflicts). Switch only if another mod already uses that slot."
     AmdNrMenuKey      = "Opens the AMD-NR / OptiScaler overlay in game. The default is Home. Pick a different key from the one you use for VISE."
-    AmdNrSpoofing     = "DXGI & Streamline GPU spoofing inside AMD-NR.`nKeep Off (Recommended) so jaxe still detects your AMD Radeon card and keeps all AMD crash fixes and RDNA4 optimizations active."
+    AmdNrSpoofing     = "DXGI & Streamline GPU spoofing inside AMD-NR.`nKeep Off (Recommended) so BUNT still detects your AMD Radeon card and keeps all AMD crash fixes and RDNA4 optimizations active."
     AmdNrFgMode       = "AMD-NR Multi-Frame Generation: XeFG 2x to 6x (using Intel XeFG + UnlockMFG) or FSR-FG 2x on any card.`nHigher multipliers (5x / 6x) need a solid base frame rate (~40+ real fps) to avoid smearing."
     AmdNrDynamicMfg   = "Dynamic Multi-Frame Generation (XeFG): automatically adjusts the generated frame multiplier to hit the target FPS without wasting GPU headroom."
     AmdNrMfgTargetFps = "Target display frame rate for Dynamic Multi-Frame Generation (e.g. 120, 144, 165 or 240 Hz)."
@@ -7917,7 +7917,7 @@ $help = @{
     AmdNrRrPathTraced = "Enables AMD-NR's Path Traced denoiser profile and temporal filter for cleaner ray-traced reflections and shadows."
     AmdNrRrSkinSmooth = "Enables FSR-RR skin smoothing to reduce ray-tracing speckle and noise on character faces and skin."
     AmdNrRrStability  = "Controls temporal stability bias for Ray Regeneration (Stable reduces shimmer; Responsive reduces ghosting in fast motion)."
-    AmdNrRuntime      = "Auto uses an available runtime. Mochi needs the Mochi package and a model. Jaxe checks for existing models and can build them from your nvngx_dlssnr.dll on Play. Use AMD-NR Launcher for lmxxf or Daniel NeuralHub.`nTo disable neural rendering, set both Neural rendering and Neural runtime to Off."
+    AmdNrRuntime      = "Auto uses an available runtime. Mochi needs the Mochi package and a model. BUNT checks for existing models and can build them from your nvngx_dlssnr.dll on Play. Use AMD-NR Launcher for lmxxf or Daniel NeuralHub.`nTo disable neural rendering, set both Neural rendering and Neural runtime to Off."
     AmdNrStyle        = "Curated neural rendering look preset: Standard, Natural, Cinematic, Balanced Cinema, or Full Look."
     AmdNrPlacement    = "Where Neural Rendering runs in the frame.`nBefore upscaling (Faster, recommended) processes at internal render resolution; After upscaling runs at full output resolution (heavier)."
     AmdNrPasses       = "Number of neural rendering passes per frame. 1 pass is fastest and recommended for 1440p/4K or 12-16 GB VRAM."
@@ -8989,13 +8989,13 @@ function Show-Msg($text, $buttons = 'OK', $icon = 'Information', $buttonText = $
     $fallbackDefault = if ($DefaultNo) { 'Button2' } else { 'Button1' }
     $fallbackText = [string]$text
     if ($buttonText) { $fallbackText += "`n`nYes = $($buttonText.Yes)    No = $($buttonText.No)" }
-    if (-not $script:uiReadyForMsg) { return [Windows.Forms.MessageBox]::Show($fallbackText, 'jaxe', $buttons, $icon, $fallbackDefault) }
+    if (-not $script:uiReadyForMsg) { return [Windows.Forms.MessageBox]::Show($fallbackText, 'BUNT', $buttons, $icon, $fallbackDefault) }
     $set = @{ 'OK' = @('OK'); 'OKCancel' = @('OK', 'Cancel'); 'YesNo' = @('Yes', 'No'); 'YesNoCancel' = @('Yes', 'No', 'Cancel'); 'RetryCancel' = @('Retry', 'Cancel'); 'AbortRetryIgnore' = @('Abort', 'Retry', 'Ignore') }["$buttons"]
     if ($DefaultNo -and $buttons -eq 'YesNo') { $set = @('No', 'Yes') }
     if (-not $set) { $set = @('OK') }
     $look = @{ Information = @('E946', 'AccentBrush', 'AccentSoftBrush'); Question = @('E9CE', 'AccentBrush', 'AccentSoftBrush'); Warning = @('E7BA', 'WarnBrush', 'WarnSoftBrush'); Error = @('EA39', 'BadBrush', 'BadSoftBrush') }["$icon"]
     if (-not $look) { $look = @('E946', 'AccentBrush', 'AccentSoftBrush') }
-    $dlg = New-UiDialog 'jaxe' 540
+    $dlg = New-UiDialog 'BUNT' 540
     $dlg.Win.MaxHeight = [Windows.SystemParameters]::WorkArea.Height * 0.9
     $row = New-Grid @('Auto', '*')
     $badge = New-Object Windows.Controls.Border; $badge.Width = 44; $badge.Height = 44; $badge.CornerRadius = 8; $badge.VerticalAlignment = 'Top'
@@ -9031,7 +9031,7 @@ function Show-Msg($text, $buttons = 'OK', $icon = 'Information', $buttonText = $
     catch [ComponentModel.Win32Exception] {
         if (-not $dlg.Win.Tag) {
             try { $dlg.Win.Close() } catch { }
-            return [Windows.Forms.MessageBox]::Show($fallbackText, 'jaxe', $buttons, $icon, $fallbackDefault)
+            return [Windows.Forms.MessageBox]::Show($fallbackText, 'BUNT', $buttons, $icon, $fallbackDefault)
         }
     }
     finally { [Windows.Input.Mouse]::OverrideCursor = $cur }
@@ -9170,9 +9170,9 @@ function New-RebarDialog($result) {
         'partial' { "The CPU can access part of your graphics memory at once. $verify" }
         'limited' { "The CPU can access only a small portion of your graphics memory at once. $verify" }
         'shared'  { 'The CPU and GPU share memory. The usual ReBAR comparison for a dedicated graphics card does not apply.' }
-        'nonlocal' { 'Jaxe selected a software, virtual or remote adapter. Check the graphics card on the local PC.' }
+        'nonlocal' { 'BUNT selected a software, virtual or remote adapter. Check the graphics card on the local PC.' }
         'likely'  { "DirectX supports direct uploads to this dedicated GPU. That suggests ReBAR is active. $verify" }
-        'unknown' { "Jaxe could not measure ReBAR. It may still be enabled. $verify" }
+        'unknown' { "BUNT could not measure ReBAR. It may still be enabled. $verify" }
     }
     $description = New-Tb $meaning 14 'TextBrush' -Wrap
     $description.Margin = '0,5,0,0'
@@ -9225,7 +9225,7 @@ function New-RebarDialog($result) {
         $check = if ($result.OldDriver) {
             New-Tb 'This driver is over 180 days old. Check for a newer version for your GPU.' 13 'WarnBrush' -Wrap
         } else {
-            New-Tb 'Jaxe checks the driver date offline. Compare your version with the latest release from the manufacturer.' 13 'MutedBrush' -Wrap
+            New-Tb 'BUNT checks the driver date offline. Compare your version with the latest release from the manufacturer.' 13 'MutedBrush' -Wrap
         }
         $link = New-Btn 'Driver downloads' 'Btn' 'E8A7'
         $link.Margin = '10,0,0,0'; $link.VerticalAlignment = 'Center'
@@ -9543,7 +9543,7 @@ function Show-SwitchesGuide {
 function Show-FeedbackDialog {
     $dlg = New-UiDialog (TL 'fb.title' 'Send feedback') 600
     $sp = New-Stack
-    $note = New-Tb (TL 'fb.note' "What happened, or what would you like? English if you can. It goes to the developers of this jaxe build with jaxe's version and this PC's graphics card, processor and memory. Do not write anything private: there is no reply.") 13 'MutedBrush' -Wrap
+    $note = New-Tb (TL 'fb.note' "What happened, or what would you like? English if you can. It goes to the developers of this BUNT build with BUNT's version and this PC's graphics card, processor and memory. Do not write anything private: there is no reply.") 13 'MutedBrush' -Wrap
     $tb = New-Object Windows.Controls.TextBox
     $tb.AcceptsReturn = $true; $tb.TextWrapping = 'Wrap'; $tb.MaxLength = 1500; $tb.Height = 200; $tb.Margin = '0,14,0,0'
     $tb.VerticalContentAlignment = 'Top'; $tb.Padding = '12,10'; $tb.VerticalScrollBarVisibility = 'Auto'
@@ -9822,7 +9822,7 @@ function Update-UiNow { try { $script:uiWin.Dispatcher.Invoke([Action] { }, [Win
 
 # Glow under Play in the accent colour.
 Reg-T $uiCheckOnPlayLabel 'tool.Check Updates' $null '' 'Text' { param($v) if ($v -eq 'Check Updates') { 'Check for updates' } else { $v } }
-Reg-T $uiCheckOnPlay 'ui.checkOnPlayTip' 'Check for a newer Jaxe release every time you press Play. Ask before installing.' '' 'ToolTip'
+Reg-T $uiCheckOnPlay 'ui.checkOnPlayTip' 'Check for a newer BUNT release every time you press Play. Ask before installing.' '' 'ToolTip'
 $uiCheckOnPlay.Add_Click({
     $s.CheckUpdatesOnPlay = if ($uiCheckOnPlay.IsChecked) { 'On' } else { 'Off' }
     Save-Settings $s
@@ -10334,7 +10334,7 @@ function Update-Folder {
         $folderStatus.Text = TL 'ui.folderMissing' "Cannot read MicrosoftGame.Config in this folder. Reconnect the drive or pick the folder with the game files."
         Res $folderStatus 'Foreground' 'WarnBrush'; Res $uiFolderGlyph 'Foreground' 'WarnBrush'; $uiFolderGlyph.Text = [string][char]0xE7BA
         $uiHeroTitle.Text = TL 'ui.setup' 'Choose your game folder'
-        $uiHeroSub.Text = TL 'ui.setupSub' "Point jaxe at your own copy of the game: the folder that holds MicrosoftGame.Config and the game's .exe. Everything else is set up for you."
+        $uiHeroSub.Text = TL 'ui.setupSub' "Point BUNT at your own copy of the game: the folder that holds MicrosoftGame.Config and the game's .exe. Everything else is set up for you."
         $uiHeroState.Label.Text = (TL 'ui.setupChip' 'SETUP NEEDED'); Res $uiHeroState 'Background' 'WarnSoftBrush'; Res $uiHeroState.Label 'Foreground' 'WarnBrush'
         $uiHeroState.Child.Children[0].Text = [string][char]0xE7BA; Res $uiHeroState.Child.Children[0] 'Foreground' 'WarnBrush'
         $uiHeroGo.Visibility = 'Visible'
@@ -11119,22 +11119,22 @@ function Show-AmdNrSetup($runtime, $models, $hasInput, $needPackage) {
     $mochi = $native -or $runtime -eq 'Auto' -or $runtime -like 'Mochi*'
     $install = $mochi -and $needPackage -and ($models -or $hasInput)
     if ($install) {
-        $reason = if ($models) { 'Jaxe found a model, but the Mochi runtime is missing.' }
-                  else { 'Jaxe found nvngx_dlssnr.dll and needs the Mochi package to build the model.' }
+        $reason = if ($models) { 'BUNT found a model, but the Mochi runtime is missing.' }
+                  else { 'BUNT found nvngx_dlssnr.dll and needs the Mochi package to build the model.' }
         $steps = 'Download Mochi to finish setup and start the game with neural rendering.'
     } elseif ($mochi) {
         $reason = if ($hasInput) { 'Mochi could not build a model from the local nvngx_dlssnr.dll.' }
-                  else { 'Jaxe could not find a model for neural rendering.' }
-        $steps = "In AMD-NR Launcher, select bin\$([IO.Path]::GetFileName($Exe)), choose Mochi and click Install. This sets up OptiScaler in the same folder. Then press Play in Jaxe."
-        $steps += "`n`nOr choose nvngx_dlssnr.dll (310.9.16 or 310.8.0) to let Jaxe build the model locally."
+                  else { 'BUNT could not find a model for neural rendering.' }
+        $steps = "In AMD-NR Launcher, select bin\$([IO.Path]::GetFileName($Exe)), choose Mochi and click Install. This sets up OptiScaler in the same folder. Then press Play in BUNT."
+        $steps += "`n`nOr choose nvngx_dlssnr.dll (310.9.16 or 310.8.0) to let BUNT build the model locally."
         if ($needPackage) { $steps += ' This downloads Mochi (121 MB).' }
     } else {
-        $reason = "Jaxe could not find a complete $runtime installation."
-        $steps = "In AMD-NR Launcher, select bin\$([IO.Path]::GetFileName($Exe)), choose $runtime and click Install. Then press Play in Jaxe."
+        $reason = "BUNT could not find a complete $runtime installation."
+        $steps = "In AMD-NR Launcher, select bin\$([IO.Path]::GetFileName($Exe)), choose $runtime and click Install. Then press Play in BUNT."
     }
     if ($native) {
-        $steps = if ($install) { 'Download Native Mochi (119 MB) for Jaxe and use the local model.' }
-            else { 'Choose your own nvngx_dlssnr.dll (310.9.16 or 310.8.0). Jaxe prepares the model locally.' }
+        $steps = if ($install) { 'Download Native Mochi (119 MB) for BUNT and use the local model.' }
+            else { 'Choose your own nvngx_dlssnr.dll (310.9.16 or 310.8.0). BUNT prepares the model locally.' }
         if (!$install -and $needPackage) { $steps += ' This downloads Native Mochi (119 MB).' }
     }
     $title = New-Tb $reason 15 'TextBrush' 'SemiBold' -Wrap
@@ -11235,7 +11235,7 @@ function Show-AmdNrDownloadDialog([string]$reason = '') {
                     Update-AmdNrDialogRows $parts.Rows
                 }
             }
-            $parts.StLine.Text = TL 'nr.dlAllReady' 'Packages installed. Jaxe checks for neural rendering models when you press Play.'
+            $parts.StLine.Text = TL 'nr.dlAllReady' 'Packages installed. BUNT checks for neural rendering models when you press Play.'
         } finally { $this.IsEnabled = $true }
     } 'E896')
     [void](Add-DialogButton $dlg (TL 'ui.close' 'Close') 'Btn' { [Windows.Window]::GetWindow($this).Close() })
@@ -11844,7 +11844,7 @@ function Get-CacheInventory($dir, $only) {
 }
 
 function Clear-CacheGroup($dir, $group) {
-    if (!$group -or !(Test-Path -LiteralPath "$dir\pipelines\created-pipelines.bin" -PathType Leaf)) { throw 'No Jaxe pipeline list found.' }
+    if (!$group -or !(Test-Path -LiteralPath "$dir\pipelines\created-pipelines.bin" -PathType Leaf)) { throw 'No BUNT pipeline list found.' }
     $record = (Get-CacheInventory $dir $group)[$group]
     if (!$record.Safe) { throw 'The folder contains unknown files, links or no disposable data.' }
     if (Get-Process jaxe,jaxe-rx6000,jaxe-rx6000-auto,jaxe-irradiance-limit -ErrorAction SilentlyContinue) { throw 'Close the game first.' }
@@ -12030,14 +12030,14 @@ Add-Tool 'Shaders' 'E90F' 'Fix Shaders' "For graphics glitches or crashes on loa
 Add-Tool 'Shaders' 'E8B7' 'Shader Cache Folder' "Move the entire cache, including shaders and decoded game data, to another drive without recompiling. The default folder is %LOCALAPPDATA%\jaxe\cache." {
     Read-Form
     if (Get-Process jaxe, jaxe-rx6000 -ErrorAction SilentlyContinue) { Show-Msg 'Close the game first.' 'OK' 'Warning' | Out-Null; return }
-    $picked = Select-Folder ((TL 'msg.pickCache' 'Choose a Jaxe cache folder. The current folder is {0}.') -f $Cache)
+    $picked = Select-Folder ((TL 'msg.pickCache' 'Choose a BUNT cache folder. The current folder is {0}.') -f $Cache)
     if (-not $picked) { return }
     $new = Join-Path $picked 'jaxe-cache'
     if ([IO.Path]::GetFullPath($new).TrimEnd([char]92) -ieq [IO.Path]::GetFullPath($Cache).TrimEnd([char]92)) { return }
     if (Test-Path -LiteralPath $Cache) { if ($f) { $f.Hide() }; $ok = Merge-Tree $Cache $new $true; if ($f) { $f.Show() }; if (-not $ok) { Show-Msg 'Moving the cache failed (disk full?). It stays where it was.' 'OK' 'Warning' | Out-Null; return } }
     else { New-Item -ItemType Directory -Force $new | Out-Null }
     $script:Cache = $new; $s.CacheDir = $new; Save-Settings $s
-    Show-Msg ((TL 'msg.cacheMoved' 'The Jaxe cache is now in {0}.') -f $new) | Out-Null
+    Show-Msg ((TL 'msg.cacheMoved' 'The BUNT cache is now in {0}.') -f $new) | Out-Null
     Update-Status $true
 }
 Add-Tool 'Saves' 'E8B5' 'Import Saves from Other Launchers' "Search AppData and nearby installations automatically. Review save dates and slots, or browse to another folder." { Show-SavePicker }
@@ -12049,20 +12049,20 @@ Add-Tool 'Saves' 'E8B5' 'Import Save Folder' "Pick a folder (not zipped) that ho
     if ($picked) { Import-SaveFrom $picked $false }
 }
 Add-Tool 'Saves' 'E7B8' 'Import Save' "Pick a zip holding your save (the SARC0000~... folders, at any depth), or the jaxe.exe of another install to copy its save. Your current save is backed up first." { Read-Form; Import-Save }
-Add-Tool 'Saves' 'E728' 'Load Save Preset' "Start from one of the saves shipped with jaxe (saves\presets): two early-story saves, a 70% save or a 100% save. Your save now is backed up first." { Read-Form; Load-SavePreset }
+Add-Tool 'Saves' 'E728' 'Load Save Preset' "Start from one of the saves shipped with BUNT (saves\presets): two early-story saves, a 70% save or a 100% save. Your save now is backed up first." { Read-Form; Load-SavePreset }
 Add-Tool 'Saves' 'E7A7' 'Reset Game Settings' "Put the in-game (F10) settings back to defaults. The launcher's choices stay." { Read-Form; Reset-GameSettings }
 Add-Tool 'Settings' 'EDE1' 'Export Settings' "Save all launcher settings to a file (to keep them, move them to another PC or share them). The game folder is left out; the shader cache folder too." {
     Read-Form; Save-Settings $s
-    $d = New-Object Microsoft.Win32.SaveFileDialog -Property @{ Filter = 'jaxe settings (*.jaxe.ini)|*.jaxe.ini'; FileName = 'my-settings.jaxe.ini' }
+    $d = New-Object Microsoft.Win32.SaveFileDialog -Property @{ Filter = 'BUNT settings (*.jaxe.ini)|*.jaxe.ini'; FileName = 'my-settings.jaxe.ini' }
     if (-not (Show-FileDialog $d)) { return }
     Write-LauncherSettings $s $d.FileName
     Show-Msg "Settings saved to $($d.FileName)." | Out-Null
 }
 Add-Tool 'Settings' 'E8E5' 'Import Settings' "Load launcher settings from an exported file. Your game folder, shader cache folder and Advanced switches stay as they are." {
-    $d = New-Object Microsoft.Win32.OpenFileDialog -Property @{ Filter = 'jaxe settings (*.jaxe.ini;*.ini)|*.jaxe.ini;*.ini' }
+    $d = New-Object Microsoft.Win32.OpenFileDialog -Property @{ Filter = 'BUNT settings (*.jaxe.ini;*.ini)|*.jaxe.ini;*.ini' }
     if (-not (Show-FileDialog $d)) { return }
     $n = Import-LauncherSettings $s $d.FileName
-    if ($n -eq 0) { Show-Msg 'No jaxe settings found in that file.' 'OK' 'Warning' | Out-Null; return }
+    if ($n -eq 0) { Show-Msg 'No BUNT settings found in that file.' 'OK' 'Warning' | Out-Null; return }
     $script:ready = $false
     try { foreach ($k in @($choices.Keys)) { Set-Val $k } } finally { $script:ready = $true }
     Save-Settings $s
@@ -12086,7 +12086,7 @@ Add-Tool 'Settings' 'E8C8' 'Copy Launch Info' "Copies your detected GPU/VRAM, ac
     try {
         $liL = Get-Launch $hw $s
         $liRows = New-Object Collections.ArrayList
-        [void]$liRows.Add('jaxe launch info (' + (Get-Date -Format 's') + ')')
+        [void]$liRows.Add('BUNT launch info (' + (Get-Date -Format 's') + ')')
         [void]$liRows.Add('GPU: ' + [string]$hw.Gpu + ' (' + [string]$hw.Gen + ')')
         [void]$liRows.Add($script:barChip.Label.Text + [Environment]::NewLine + $script:barChip.ToolTip)
         [void]$liRows.Add('VRAM: ' + $(if ($hw.VramGB -and !$hw.ClassicVramGB) { "$($hw.VramGB) GB" } else { 'unknown' }))
@@ -12121,7 +12121,7 @@ Add-Tool 'Mods and add-ons' 'E7FC' 'AMD Fluid Motion Frames' "AMD Fluid Motion F
 Add-Tool 'Diagnostics and support' 'E74E' 'Save Logs' "Save the full logs and settings to your desktop. Large reports also get a smaller ZIP for sharing." { Save-Logs }
 Add-Tool 'Diagnostics and support' 'E8A5' 'Open Logs' "Every run writes a log and the exact settings it used. Attach these when reporting a problem." { New-Item -ItemType Directory -Force "$Root\logs" | Out-Null; Start-Process "$Root\logs" }
 if ($ReportUrl) {
-    Add-Tool 'Diagnostics and support' 'ED15' 'Send Feedback' "Write to the developers of this jaxe build: a problem, a wish, what works well. The newest logs and settings can go with it (your user name, the PC's name and network addresses are taken out)." { Show-FeedbackDialog }
+    Add-Tool 'Diagnostics and support' 'ED15' 'Send Feedback' "Write to the developers of this BUNT build: a problem, a wish, what works well. The newest logs and settings can go with it (your user name, the PC's name and network addresses are taken out)." { Show-FeedbackDialog }
     Add-Tool 'Diagnostics and support' 'E8D7' 'Tester Key' "Only for testers, admins and moderators who got a tester key from the developers: this PC may then send more reports, each in full and with the tester's name. Leave it empty otherwise." { Show-TesterKeyDialog }
 }
 Add-Tool 'Diagnostics and support' 'E81C' 'Switch Version' "Choose a GitHub release to install or roll back to. View dates, download sizes and release notes." { Show-ReleaseSelector }
@@ -13746,6 +13746,6 @@ $script:uiWin.Show()
 } catch {
     $hint = Get-LauncherParameterError $_.Exception $_.InvocationInfo 'startup'
     if (!$hint) { $hint = "The launcher hit an error:`n`n$($_.Exception.Message)`n`n$($_.InvocationInfo.PositionMessage)" }
-    [void][Windows.Forms.MessageBox]::Show($hint, 'jaxe', 'OK', 'Error')
+    [void][Windows.Forms.MessageBox]::Show($hint, 'BUNT', 'OK', 'Error')
     [Environment]::Exit(1)
 }

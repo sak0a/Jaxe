@@ -75,6 +75,6 @@
   margin-inline: 0;
 }
 
-:root[data-everyday="hidden"] .play-everyday {
+:root[data-everyday="hidden"] .home-board:not([data-layout="editor"], [data-layout="custom"]) [data-home="everyday"] {
   display: none;
 }

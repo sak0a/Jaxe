@@ -11,27 +11,23 @@ import { dayAndClock, sessionTip } from "./texts.ts";
 const stat = (name: string, value: string, about: string, warn = false): HTMLElement =>
   h("div", {}, h("dt", {}, name), h("dd", { class: warn ? "play-stat warn" : "play-stat" }, value), h("dd", { class: "play-stat-about" }, about));
 
-function content(session: Session | null, flicker: string | undefined): HTMLElement[] {
+function content(session: Session | null, flicker: string | undefined, fields: readonly string[]): HTMLElement[] {
   if (!session) return [h("p", { class: "play-none" }, t("ui.lsNone"))];
   const { avg, busy, freezes, hitches } = session;
-  const frozen =
-    hitches === null
-      ? stat(t("ui.lsFreezes"), String(freezes), t("ui.lsFreezesSub"), freezes > 2)
-      : stat(t("play.hitches"), `${hitches} / ${freezes}`, t("ui.lsAvgSub"), freezes > 2);
-  return [
-    h(
-      "dl",
-      { class: "play-stats" },
-      stat(t("ui.lsPlayed"), t("ui.runMin", session.minutes), dayAndClock(session.when)),
-      stat(t("ui.lsAvg"), t("play.fps", avg), t("ui.lsAvgSub")),
-      stat(t("ui.lsBusy"), busy ? t("play.fps", busy) : "-", t("ui.lsBusySub")),
-      frozen,
-    ),
-    note(flicker ?? sessionTip(session)),
+  const stats = [
+    fields.includes("played") && stat(t("ui.lsPlayed"), t("ui.runMin", session.minutes), dayAndClock(session.when)),
+    fields.includes("avg") && stat(t("ui.lsAvg"), t("play.fps", avg), t("ui.lsAvgSub")),
+    fields.includes("busy") && stat(t("ui.lsBusy"), busy === null ? "–" : t("play.fps", busy), t("ui.lsBusySub")),
+    fields.includes("hitches") && stat(t("play.hitches"), hitches === null ? "–" : String(hitches), "≥ 100 ms"),
+    fields.includes("freezes") && stat(t("ui.lsFreezes"), String(freezes), t("ui.lsFreezesSub"), freezes > 2),
   ];
+  const parts: HTMLElement[] = [];
+  if (stats.some(Boolean)) parts.push(h("dl", { class: "play-stats" }, ...stats));
+  if (fields.includes("advice")) parts.push(note(flicker ?? sessionTip(session)));
+  return parts;
 }
 
-export function sessionCard(app: App): View {
+export function sessionCard(app: App, fields: readonly string[] = ["played", "avg", "busy", "hitches", "freezes", "advice"]): View {
   const body = h("div", { class: "play-session" });
   let drawn: unknown;
   let drawnTip: string | undefined;
@@ -44,7 +40,7 @@ export function sessionCard(app: App): View {
       if (!known || (known === drawn && tip === drawnTip)) return;
       drawn = known;
       drawnTip = tip;
-      body.replaceChildren(...content(known.session, tip));
+      body.replaceChildren(...content(known.session, tip, fields));
     },
   };
 }

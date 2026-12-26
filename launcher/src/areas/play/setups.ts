@@ -86,10 +86,16 @@ function setupRow(app: App, slot: number): View {
   };
 }
 
-export function setupsCard(app: App): View {
+export function setupsCard(app: App, compact = false): View {
   const rows = [1, 2, 3, 4, 5].map((slot) => setupRow(app, slot));
   return {
     element: panel(t("sec.Saved setups"), itemList(...rows.map((row) => row.element))),
-    sync: () => rows.forEach((row) => row.sync()),
+    sync: () => {
+      const firstEmpty = app.facts.known.setups?.findIndex((slot) => !slot.full);
+      rows.forEach((row, i) => {
+        row.sync();
+        row.element.hidden = compact && !app.facts.known.setups?.[i]?.full && i !== firstEmpty;
+      });
+    },
   };
 }

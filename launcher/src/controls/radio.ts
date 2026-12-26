@@ -29,13 +29,30 @@ function group(name: string, { choices, labelledBy, describedBy, pick }: Control
     },
     ...items,
   );
+  let selected: HTMLButtonElement | undefined;
   const control: Control = {
     element,
     show: (value, offered) => {
+      let next: HTMLButtonElement | undefined;
       for (const item of items) {
         const on = item.dataset.value === value;
         item.hidden = !offered.includes(item.dataset.value!);
+        if (on && !item.hidden) next = item;
         setAttributes(item, { "aria-checked": on ? "true" : "false", tabindex: on ? 0 : -1 });
+      }
+      if (name === "seg" && selected !== next) {
+        // Move only the fill. The labels, keyboard target and focus ring stay put.
+        // Grid tracks can have different widths in translation. Measure only on a real change.
+        if (selected) delete selected.dataset.slide;
+        if (selected && next && !selected.hidden && element.isConnected) {
+          const from = selected.offsetWidth, to = next.offsetWidth;
+          if (from && to) {
+            next.style.setProperty("--segment-x", `${selected.offsetLeft - next.offsetLeft}px`);
+            next.style.setProperty("--segment-scale", String(from / to));
+            next.dataset.slide = "";
+          }
+        }
+        selected = next;
       }
     },
     enable: (on) => {

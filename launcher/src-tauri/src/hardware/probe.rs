@@ -277,7 +277,7 @@ mod tests {
         assert_eq!(test.machine.get().vram_gb, 16);
         assert_eq!(test.facts()["hardware"]["generation"], "RDNA4");
         assert_eq!(test.facts()["rebar"]["state"], "full");
-        assert!(tip(&test).starts_with("ReBAR: Full access\r\nJaxe GPU: AMD Radeon RX 9070 XT"));
+        assert!(tip(&test).starts_with("ReBAR: Full access\r\nBUNT GPU: AMD Radeon RX 9070 XT"));
     }
 
     #[test]

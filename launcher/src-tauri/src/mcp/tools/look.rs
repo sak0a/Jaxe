@@ -67,7 +67,7 @@ pub fn hardware(at: &At) -> Reply {
     let rebar = if is_checked(at) {
         at.reading()?.text(&rebar_report(ctx)).replace('\r', "")
     } else {
-        "Not checked, as jaxe runs at the moment. Ask again when it does not.".to_owned()
+        "Not checked, as BUNT runs at the moment. Ask again when it does not.".to_owned()
     };
     let hardware = ctx.machine.get();
     let size = |gb: u32| (gb > 0).then_some(gb);

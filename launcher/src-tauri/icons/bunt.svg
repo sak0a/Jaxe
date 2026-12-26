@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024">
+  <title>BUNT</title>
+  <defs>
+    <linearGradient id="red" x1="0%" y1="0%" x2="95%" y2="100%">
+      <stop stop-color="#ff504d"/>
+      <stop offset="1" stop-color="#b5162a"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#red)" d="M56 4H228Q252 4 252 28V200L200 252H28Q4 252 4 228V56Z"/>
+  <path fill="#fff" fill-rule="evenodd" d="M64 48H157L187 78V109L170 125L193 145V178L163 208H64ZM101 81V112H141L151 102V91L141 81ZM101 142V175H147L157 165V152L147 142Z"/>
+</svg>

@@ -1,17 +1,71 @@
 # The launcher for coding assistants
 
-An assistant such as Claude Code or Codex can look at jaxe on this PC, change its settings and start the game, if you
+An assistant such as Claude Code or Codex can look at BUNT on this PC, change its settings and start the game, if you
 allow it. The launcher is then a server for the [Model Context Protocol](https://modelcontextprotocol.io) (MCP): the
 assistant's program starts `BUNT.exe -Mcp <level>` and talks to it over standard input and output. There is no
 window, no open port and no connection of the server's own to the internet. The launcher's window need not be open. An
 open one shows what an assistant changed.
 
+The assistant entry is now named <code>bunt</code>. An existing <code>jaxe</code> entry stays separate. If you have both, check which launcher each entry starts.
+
+## Play layouts
+
+Launch the same binary with `-Mcp Layout` for a separate, layout-only server. It works in the Mac preview without
+a game install. The Read, Settings and Play connections keep their existing permissions. This profile exposes no
+game, account, log, shell, or general file operations.
+
+Open the launcher once to make its layout library available locally. On Windows, use the full path to BUNT.exe followed by the two arguments <code>-Mcp Layout</code>. In Codex, add the executable under a separate name.
+For example, for an app in Applications on a Mac, run the following command and reopen the client.
+
+```sh
+codex mcp add bunt-layout -- "/Applications/BUNT.app/Contents/MacOS/BUNT" -Mcp Layout
+```
+
+Ask for a layout by name. For example, “Create Session Focus with detailed stats, benchmarks underneath and
+diagnostics only on warnings.” Then choose **Play → Review draft**. Adjust the proposal, save it, save a copy,
+or cancel. Only saving applies a draft. Dismiss removes it from the review queue. Another proposal replaces
+the one pending suggestion. If the original changed after the proposal was written, the UI offers a copy.
+
+* `get_play_layout` reads the last saved selection, available keys, one layout, field options and the pending
+  suggestion. Pass `layout` with a key such as `saved:Session Focus` to read another one.
+* `propose_play_layout` takes `mode` (create or edit), `name` and the complete ordered `tiles` array. Read the
+  target first. Only named layouts can be edited. A section needs `id`, `size`, `density` and `when`. Optional
+  `fields` specify visible metrics or rows. Optional `position` stores horizontal travel in thousandths (0 to
+  1000) and the desired top offset in CSS pixels (0 to 6000). Omit position to use automatic rows.
+
+Use a separate ID from `widget1` through `widget8` for each custom card and include its `component`.
+The example below is one tile for `propose_play_layout`. For an edit, keep all other tiles the player wants.
+
+```json
+{
+  "id": "widget1", "size": "full", "density": "standard", "when": "always",
+  "width": 667, "height": 160,
+  "component": {"kind":"info","title":"Run snapshot","fields":["profile","viseLatest","peak"]}
+}
+```
+
+* `width` ranges from 250 to 1000 thousandths of the row. `height` ranges from 80 to 1200 CSS pixels and
+  sets the minimum height. Both are optional. The minimum readable width also applies.
+* An `info` card lists fields from `components.info.fields`. The peak is the highest five-second reading.
+  A `graph` needs only `kind` and `title`. It plots frame rate from the last run.
+* A `toggle` needs `kind`, `title` and `mod`, an exact DLL or ASI basename such as `night-traffic.asi`.
+  The player can change the target in review. Saving, importing or viewing the switch leaves mods untouched.
+  No tool here can toggle a mod or run supplied code.
+* Try “Make a copy of Widget Lab called My run. Show average FPS next to peak FPS and move benchmarks below
+  the graph.” When switching builds, update the executable path and reconnect the client to load the schema.
+
+The local mirror contains layout names, section choices, card titles, mod basenames and positions. Those are visible to the client and may
+be sent to its AI provider. The mirror contains no session measurements or game settings. Files live under
+`BUNT/preview-layouts` for the Mac preview or `BUNT/play-layouts` for a game install, inside Application Support on
+Mac or Local AppData on Windows. The launcher checks for proposals on focus and while visible. Run
+`codex mcp remove bunt-layout` to disconnect the test server.
+
 ## Add and remove it
 
 *System*, *AI assistants* has Claude Code and Codex. Pick what an assistant may do and choose *Add*, then restart the
-assistant if it is running. *Remove* takes it out again. The launcher writes one entry named `jaxe` into the assistant's
+assistant if it is running. *Remove* takes it out again. The launcher writes one entry named `bunt` into the assistant's
 own file, `.claude.json` or `.codex/config.toml`, and leaves the rest of it as it is. If somebody else's server has that
-name, it asks first. After you moved the jaxe folder, choose *Update*.
+name, it asks first. After you moved the BUNT folder, choose *Update*.
 
 ## Add it by hand
 
@@ -22,8 +76,8 @@ Use **Update** for an existing entry that still names the previous executable.
 In a terminal, Command Prompt or PowerShell:
 
 ```
-claude mcp add --scope user jaxe "--" "BUNT.exe" -Mcp Read
-codex mcp add jaxe "--" "BUNT.exe" -Mcp Read
+claude mcp add --scope user bunt "--" "BUNT.exe" -Mcp Read
+codex mcp add bunt "--" "BUNT.exe" -Mcp Read
 ```
 
 The quotes around `--` are for PowerShell, which takes a bare one away from commands that npm installed. The card leaves
@@ -32,7 +86,7 @@ file yourself: `.claude.json` in your user folder takes the entry under [Other c
 `.codex\config.toml` this one:
 
 ```toml
-[mcp_servers.jaxe]
+[mcp_servers.bunt]
 command = 'BUNT.exe'
 args = ["-Mcp", "Read"]
 ```
@@ -71,7 +125,7 @@ as `servers`, or ask for the command and the arguments one by one:
 ```json
 {
   "mcpServers": {
-    "jaxe": {
+    "bunt": {
       "type": "stdio",
       "command": "BUNT.exe",
       "args": ["-Mcp", "Read"]
@@ -80,7 +134,7 @@ as `servers`, or ask for the command and the arguments one by one:
 }
 ```
 
-The launcher has to be in the jaxe folder. Protocol versions 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26 and
+The launcher has to be in the BUNT folder. Protocol versions 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26 and
 2024-11-05 work.
 
 To look at it yourself: `npx @modelcontextprotocol/inspector --cli BUNT.exe -Mcp Read --method

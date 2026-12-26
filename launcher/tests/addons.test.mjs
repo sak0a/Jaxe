@@ -12,7 +12,8 @@ afterEach(() => setLanguage("English"));
 test("every community mod of the catalogue has its switch on the Mods page", () => {
   for (const { key } of mods) assert.equal(rows.get(key)?.section.title, "Community mods", key);
   const others = schema.pages.find((page) => page.key === "Mods").sections.at(-1).rows.map(({ key }) => key);
-  assert.deepEqual(others.filter((key) => !mods.some((mod) => mod.key === key)), ["AddAutoUpdate"]);
+  assert.deepEqual(others, mods.map(({ key }) => key));
+  assert.equal(rows.get("AddAutoUpdate")?.section.title, "Mods and content");
 });
 
 test("the mod menu's texts name the key that opens it now, in every language", async () => {

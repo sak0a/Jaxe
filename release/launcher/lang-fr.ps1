@@ -24,7 +24,7 @@ shadow.reset|Tester les ombres solaires RT du profil \u00e0 la place du choix ma
 shadow.sun|PS5 Pro avec ombres solaires RT basses.
 shadow.both|PS5 Pro avec ombres solaires moyennes et ombres solaires RT basses.
 shadow.moving|Tester sans ombres RT des objets mobiles. Ils peuvent perdre leurs ombres.
-msg.enhancedBarriers|Jaxe n\u00e9cessite les barri\u00e8res am\u00e9lior\u00e9es de Direct3D 12. Mettez \u00e0 jour le pilote graphique ou s\u00e9lectionnez un GPU compatible, puis relancez Jaxe.
+msg.enhancedBarriers|BUNT n\u00e9cessite les barri\u00e8res am\u00e9lior\u00e9es de Direct3D 12. Mettez \u00e0 jour le pilote graphique ou s\u00e9lectionnez un GPU compatible, puis relancez BUNT.
 nav.Play|Jouer
 nav.Graphics|Graphismes
 nav.Detail|D\u00e9tails
@@ -164,17 +164,17 @@ help.Window|Fullscreen utilise Borderless.\nWindowed affiche une fen\u00eatre av
 help.Controls|Auto : souris et clavier avec vis\u00e9e 1:1 jusqu'\u00e0 l'usage d'une manette. Mouse and keyboard : toujours. Controller only : souris et clavier d\u00e9sactiv\u00e9s.\nF10 > Controls r\u00e9assigne les touches en jeu.
 help.Overlay|Affiche le panneau de performance F1 d\u00e8s le d\u00e9but (FPS, upscaler, g\u00e9n\u00e9ration d'images, RT, Anti-Lag, m\u00e9moire). F1 l'active ou le d\u00e9sactive de toute fa\u00e7on en jeu.
 nr.native|Native Mochi (exp\u00e9rimental)
-page.Neural.sub|Choisissez un moteur et un pr\u00e9r\u00e9glage. Jaxe v\u00e9rifie le mod\u00e8le au lancement. Le rendu neuronal consomme du temps GPU.
-help.AmdNrQuickNr|Avec FSR ou XeSS, Native Mochi ex\u00e9cute le mod\u00e8le de DLSS 5 dans Jaxe sur RX 7000 et 9000. AMD-NR utilise OptiScaler.
+page.Neural.sub|Choisissez un moteur et un pr\u00e9r\u00e9glage. BUNT v\u00e9rifie le mod\u00e8le au lancement. Le rendu neuronal consomme du temps GPU.
+help.AmdNrQuickNr|Avec FSR ou XeSS, Native Mochi ex\u00e9cute le mod\u00e8le de DLSS 5 dans BUNT sur RX 7000 et 9000. AMD-NR utilise OptiScaler.
 nr.nativePreset|Balanced intervient avant la mise \u00e0 l\u2019\u00e9chelle et Quality apr\u00e8s. Low latency travaille \u00e0 75 % avant la mise \u00e0 l\u2019\u00e9chelle. Custom permet de r\u00e9utiliser une image.
-nr.managed|Choisissez {0} pour modifier les r\u00e9glages du pr\u00e9r\u00e9glage. Si Jaxe g\u00e8re AMD-NR, les changements faits en jeu ne durent que le temps de la session.
+nr.managed|Choisissez {0} pour modifier les r\u00e9glages du pr\u00e9r\u00e9glage. Si BUNT g\u00e8re AMD-NR, les changements faits en jeu ne durent que le temps de la session.
 nr.skip|Ignorer cette \u00e9tape conserve la mise \u00e0 l\u2019\u00e9chelle et la g\u00e9n\u00e9ration d\u2019images.
 help.Compile|Les deux modes utilisent le m\u00eame cache de shaders. Smooth limite l\u2019attente pour les dessins r\u00e9p\u00e9t\u00e9s. Certains objets peuvent appara\u00eetre en retard. Les effets ponctuels attendent toujours. Complete attend que le pipeline soit pr\u00eat, ce qui peut provoquer des saccades.
 help.Theme|Les couleurs de ce launcher, du menu F10 et du panneau F1 du jeu.\nPurple : nuit n\u00e9on avec silhouettes de palmiers. Red : noir et rouge avec un l\u00e9ger tramage carbone. Midnight : bleu ardoise et cyan \u00e9lectrique avec une grille de micro-points. Santos : graphite et vert \u00e9meraude avec des silhouettes de l'horizon de Los Santos sur les c\u00f4t\u00e9s. Gold : obsidienne et or luxueux avec un motif dor\u00e9 discret. Synth : prune nocturne et rose n\u00e9on avec des lignes de grille r\u00e9tro. Slate : gris studio neutre et net avec des accents argent\u00e9s froids, sans motif. Red, Santos et Gold donnent aux menus du jeu l'aspect sombre (JAXE_THEME red) ; les autres gardent les couleurs du jeu. Le launcher change de couleur aussit\u00f4t, sans red\u00e9marrer.
 help.AutoHideHelp|Off (par d\u00e9faut) : garde la barre d'aide du bas visible sur les onglets de r\u00e9glages. On : la masque jusqu'\u00e0 ce que la souris survole directement une option.
 help.Language|La langue des textes du launcher lui-m\u00eame : onglets, titres, libell\u00e9s, aide et boutons. Elle change aussit\u00f4t, sans red\u00e9marrer. Les textes sans traduction restent en anglais.
 help.ModMenu|Menu de mods VISE et extension de scripts (tiers, MIT ; t\u00e9l\u00e9charg\u00e9 une fois). Insert l'ouvre. Vos mods Luau vont dans bin\\scripts (Outils > Ouvrir les scripts VISE). Solo hors ligne uniquement.\nOff : pas charg\u00e9 du tout.
-help.Ultrawide|Rend en taille ultra-large avec le bon champ de vision et le bon HUD (les patchs de VI-Ultrawide, int\u00e9gr\u00e9s \u00e0 jaxe : rien \u00e0 t\u00e9l\u00e9charger).\nAuto conserve le format de cet \u00e9cran et limite la hauteur \u00e0 la r\u00e9solution choisie (seulement s'il est plus large que 16:9). Off : 16:9 avec bandes noires sur les c\u00f4t\u00e9s. Plus lourd que le 16:9 : \u00e0 associer \u00e0 FSR ou XeSS.\nPeut casser la carte de pause ; mettez Off si quelque chose semble anormal.
+help.Ultrawide|Rend en taille ultra-large avec le bon champ de vision et le bon HUD (les patchs de VI-Ultrawide, int\u00e9gr\u00e9s \u00e0 BUNT : rien \u00e0 t\u00e9l\u00e9charger).\nAuto conserve le format de cet \u00e9cran et limite la hauteur \u00e0 la r\u00e9solution choisie (seulement s'il est plus large que 16:9). Off : 16:9 avec bandes noires sur les c\u00f4t\u00e9s. Plus lourd que le 16:9 : \u00e0 associer \u00e0 FSR ou XeSS.\nPeut casser la carte de pause ; mettez Off si quelque chose semble anormal.
 help.D_texture_detail|Nettet\u00e9 des textures. Moins \u00e9conomise la m\u00e9moire vid\u00e9o.
 help.D_texture_streaming_quality|Vitesse et quantit\u00e9 de textures charg\u00e9es en continu. Plus exige plus de m\u00e9moire vid\u00e9o et de vitesse de disque.
 help.D_lod_scale|\u00c0 quelle distance les b\u00e2timents et objets gardent leur plein d\u00e9tail. Moins est plus rapide (0.5 = +2 \u00e0 3 FPS).
@@ -198,7 +198,7 @@ help.CrashData|Seulement quand le jeu plante ('device removed') : le pilote gard
 help.Hdr|Image HDR10 sur un \u00e9cran HDR. Activez d'abord le HDR dans Windows (Param\u00e8tres > Syst\u00e8me > Affichage > Utiliser HDR) ; sans cela, l'image reste SDR.\nMenus et HUD \u00e0 200 nits (Advanced : JAXE_HDR_PAPER_WHITE=80..500). La g\u00e9n\u00e9ration d'images fonctionne avec.
 help.FirstPerson|D\u00e9marre en vue \u00e0 la premi\u00e8re personne (la cam\u00e9ra aux yeux du personnage). V (cam\u00e9ra : proche, \u00e9loign\u00e9e, premi\u00e8re personne) ou le menu F10 la changent en jeu.
 help.Prompts|Avec les deux r\u00e9glages sur Auto, les ic\u00f4nes suivent la manette, le clavier ou la souris en cours d\u2019utilisation. Red\u00e9marrez le jeu apr\u00e8s une modification.
-help.Intro|Choisissez Skip pour passer les vid\u00e9os d\u2019introduction. Pour un nouveau profil, Jaxe utilise les r\u00e9glages fournis pour passer la configuration initiale, l\u2019avertissement de photosensibilit\u00e9, les avis de confidentialit\u00e9 et les conditions d\u2019utilisation. Choisissez Play pour un d\u00e9marrage normal.
+help.Intro|Choisissez Skip pour passer les vid\u00e9os d\u2019introduction. Pour un nouveau profil, BUNT utilise les r\u00e9glages fournis pour passer la configuration initiale, l\u2019avertissement de photosensibilit\u00e9, les avis de confidentialit\u00e9 et les conditions d\u2019utilisation. Choisissez Play pour un d\u00e9marrage normal.
 help.Ultimate|On : le jeu re\u00e7oit le contenu de l'\u00e9dition Ultimate (la mise \u00e0 niveau Ultimate et son pack additionnel ; les sauvegardes faites avec en ont besoin). Off : \u00e9dition standard uniquement.
 help.StreamBudget|Quelle part de la m\u00e9moire de la carte le jeu utilise pour charger textures et b\u00e2timents. Auto : sur cartes 10 Go+, g\u00e9r\u00e9 en jouant avec 2 Go de marge sur la taille rapide (3600 Mo Series X, 2000 Mo Series S) ; sur cartes de moins de 10 Go (p. ex. 8 Go), garde un pool fixe (2000 Mo Series S / Low end, ou jusqu'\u00e0 un tiers de la carte en Series X). Choisissez un pas de 100 Mo (1600-6000 Mo) pour r\u00e9gler \u00e0 la main. Sol ou murs flous ou tardifs : choisissez plus. FPS divis\u00e9s par deux apr\u00e8s quelques minutes : choisissez moins.
 help.Mods|On : chaque mod .dll et .asi du dossier mods (Outils > Ouvrir le dossier des mods) se charge au d\u00e9marrage du jeu, ainsi les mods se partagent sans build d\u00e9di\u00e9. Off : aucun n'est charg\u00e9 (pour tester si un mod pose probl\u00e8me).\nEn solo avec le mod de sauvegarde rapide, F5 sauvegarde et F6 charge la partie active. Rel\u00e2chez les deux touches pendant 1 s \u00e0 la reprise. Si VISE en utilise une, les deux raccourcis sont d\u00e9sactiv\u00e9s.
@@ -255,7 +255,7 @@ tool.Delete Mod|Supprimer un mod
 tooldesc.Delete Mod|Mettre un fichier DLL ou ASI \u00e0 la corbeille. Pour les mods communautaires, utiliser la page Mods.
 btn.deleteMod|Supprimer
 msg.compileCanceled|La compilation des shaders a \u00e9t\u00e9 annul\u00e9e. Le compilateur n\u2019a pas d\u00e9marr\u00e9.
-msg.retiredRadioBusy|Impossible de retirer les anciens fichiers de Spotify Radio. Fermez les programmes qui utilisent le dossier Jaxe et r\u00e9essayez.
+msg.retiredRadioBusy|Impossible de retirer les anciens fichiers de Spotify Radio. Fermez les programmes qui utilisent le dossier BUNT et r\u00e9essayez.
 msg.addonBlocked|Windows a bloqu\u00e9 {0} ({1}). Les t\u00e9l\u00e9chargements automatiques de ce mod sont suspendus. Gardez la protection activ\u00e9e et consultez l\u2019historique de votre antivirus.
 msg.deleteAddon|D\u00e9sactiver {0} et supprimer ses fichiers install\u00e9s ?
 msg.closeModGame|Fermez d\u2019abord le jeu.
@@ -277,17 +277,17 @@ msg.shaderEmpty|Rien \u00e0 pr\u00e9parer pour le moment. Jouez pour enregistrer
 msg.shaderStall|Aucune progression depuis 60 secondes. Utilisez {0} pour r\u00e9essayer. Si le blocage se reproduit, utilisez {1} pour enregistrer les journaux du compilateur.
 msg.waitGpuUpdate|Attendez la fin de la v\u00e9rification du GPU, puis r\u00e9essayez pour mettre \u00e0 jour le moteur.
 msg.benchSave|Test arr\u00eat\u00e9. Impossible de pr\u00e9parer la sauvegarde SARC0015. Extrayez le paquet complet avec bench/save dans un dossier accessible en \u00e9criture et v\u00e9rifiez le dossier du jeu.
-msg.viseMultiplayer|VISE a \u00e9t\u00e9 ignor\u00e9 car le fichier de compatibilit\u00e9 multijoueur est absent. D\u00e9sactivez le multijoueur ou r\u00e9installez la version compl\u00e8te de Jaxe pour utiliser le menu.
+msg.viseMultiplayer|VISE a \u00e9t\u00e9 ignor\u00e9 car le fichier de compatibilit\u00e9 multijoueur est absent. D\u00e9sactivez le multijoueur ou r\u00e9installez la version compl\u00e8te de BUNT pour utiliser le menu.
 msg.viseBusy|Impossible de retirer VISE pour le multijoueur. Fermez les programmes qui utilisent ses fichiers et r\u00e9essayez.
 msg.visePatchMismatch|Aucun correctif multijoueur ne correspond \u00e0 cette version de VISE. D\u00e9sactivez le multijoueur pour utiliser le menu.
 msg.viseMinimum|VISE {0} ou sup\u00e9rieur requis. Mettez VISE \u00e0 jour dans Outils.
-msg.viseConflict|VISE a \u00e9t\u00e9 ignor\u00e9. Jaxe n\u2019a pas pu v\u00e9rifier bin\\{0} et l\u2019a laiss\u00e9 intact. Si ce fichier appartient \u00e0 un autre mod, d\u00e9sactivez VISE ou d\u00e9placez le fichier hors de bin avant d\u2019utiliser VISE.
+msg.viseConflict|VISE a \u00e9t\u00e9 ignor\u00e9. BUNT n\u2019a pas pu v\u00e9rifier bin\\{0} et l\u2019a laiss\u00e9 intact. Si ce fichier appartient \u00e0 un autre mod, d\u00e9sactivez VISE ou d\u00e9placez le fichier hors de bin avant d\u2019utiliser VISE.
 msg.shaderOffer|Les param\u00e8tres des shaders ont chang\u00e9. Pr\u00e9parer les shaders connus maintenant pour r\u00e9duire les saccades ? Sinon, le jeu les pr\u00e9parera au besoin.
 msg.shaderReset|Tout le cache a \u00e9t\u00e9 sauvegard\u00e9 dans {0}. Le jeu le reconstruira au besoin. Le prochain d\u00e9marrage peut \u00eatre plus long.
 tool.Shader Cache Folder|Dossier du cache
 tooldesc.Shader Cache Folder|D\u00e9place tout le cache, y compris les shaders et les donn\u00e9es de jeu d\u00e9cod\u00e9es, sur un autre disque sans recompiler. Le dossier par d\u00e9faut est %LOCALAPPDATA%\\jaxe\\cache.
-msg.pickCache|Choisissez un dossier pour le cache de Jaxe. Le dossier actuel est {0}.
-msg.cacheMoved|Le cache de Jaxe se trouve maintenant dans {0}.
+msg.pickCache|Choisissez un dossier pour le cache de BUNT. Le dossier actuel est {0}.
+msg.cacheMoved|Le cache de BUNT se trouve maintenant dans {0}.
 ui.cacheMeasuring|calcul en cours...
 ui.unknown|inconnu
 ui.cacheTotal|Cache total  {0}
@@ -301,7 +301,7 @@ tooldesc.Import Save|Choisissez un zip contenant votre sauvegarde (les dossiers 
 tool.Reset All Settings|Tout r\u00e9initialiser
 tooldesc.Reset All Settings|Tous les r\u00e9glages du launcher reviennent par d\u00e9faut (le dossier du jeu, celui du cache et le th\u00e8me sont conserv\u00e9s). En jeu, F10 > Controls > Reset remet aussi les r\u00e9glages du jeu.
 tool.Load Save Preset|Charger une sauvegarde pr\u00eate
-tooldesc.Load Save Preset|Partez d'une des sauvegardes fournies avec jaxe (saves\\presets) : deux sauvegardes du d\u00e9but de l'histoire, une \u00e0 70 % ou une \u00e0 100 %. Votre sauvegarde actuelle est d'abord sauvegard\u00e9e.
+tooldesc.Load Save Preset|Partez d'une des sauvegardes fournies avec BUNT (saves\\presets) : deux sauvegardes du d\u00e9but de l'histoire, une \u00e0 70 % ou une \u00e0 100 %. Votre sauvegarde actuelle est d'abord sauvegard\u00e9e.
 tool.Open Mods Folder|Ouvrir le dossier des mods
 tooldesc.Open Mods Folder|Mods : placez ici le .dll ou .asi d'un mod ; il se charge au prochain d\u00e9marrage du jeu (Syst\u00e8me > Mods les d\u00e9sactive tous). Partagez les mods sous forme de ces fichiers.
 tool.AMD Fluid Motion Frames|AMD Fluid Motion Frames
@@ -319,7 +319,7 @@ tooldesc.Export Settings|Enregistre tous les r\u00e9glages du launcher dans un f
 tool.Import Settings|Importer les r\u00e9glages
 tooldesc.Import Settings|Charge les r\u00e9glages du launcher depuis un fichier export\u00e9. Votre dossier de jeu, celui du cache de shaders et les variables avanc\u00e9es restent tels quels.
 tool.Check Updates|Rechercher des mises \u00e0 jour
-tooldesc.Check Updates|Cherche une version plus r\u00e9cente. Vos r\u00e9glages, sauvegardes, cache de shaders et journaux sont conserv\u00e9s. Remarque : la mise \u00e0 jour \u00e9crase jaxe.ps1 avec le launcher d'origine ; sauvegardez-le ou r\u00e9installez jaxe+ ensuite.
+tooldesc.Check Updates|Cherche une version plus r\u00e9cente. Vos r\u00e9glages, sauvegardes, cache de shaders et journaux sont conserv\u00e9s. Remarque : la mise \u00e0 jour \u00e9crase jaxe.ps1 avec le launcher d'origine ; sauvegardez-le ou r\u00e9installez BUNT+ ensuite.
 msg.resetTab|Remettre tous les r\u00e9glages de cet onglet par d\u00e9faut ?
 msg.resetAll|Remettre tous les r\u00e9glages du launcher par d\u00e9faut ? (Le dossier du jeu, celui du cache et le th\u00e8me sont conserv\u00e9s.)
 msg.resetAllDone|Tous les r\u00e9glages du launcher sont revenus par d\u00e9faut.
@@ -330,7 +330,7 @@ msg.commitRequest|Windows a refus\u00e9 une demande de {0} octets pour le charge
 msg.commitSample|Au moment du refus, le syst\u00e8me avait engag\u00e9 environ {0:F1} sur {1:F1} Mio.
 msg.slotEmpty|L'emplacement {0} est vide. R\u00e9glez tout \u00e0 votre go\u00fbt, puis cliquez d'abord sur Enregistrer l'emplacement {0}.
 msg.slotFail|Impossible d'enregistrer l'emplacement : {0}
-msg.parameterError|PowerShell n\u2019a pas pu ex\u00e9cuter une commande du lanceur. V\u00e9rifiez que le lecteur est accessible. Extrayez tout le ZIP de Jaxe dans un nouveau dossier accessible en \u00e9criture et r\u00e9essayez. Si le probl\u00e8me persiste, joignez les d\u00e9tails ci-dessous \u00e0 votre rapport.
+msg.parameterError|PowerShell n\u2019a pas pu ex\u00e9cuter une commande du lanceur. V\u00e9rifiez que le lecteur est accessible. Extrayez tout le ZIP de BUNT dans un nouveau dossier accessible en \u00e9criture et r\u00e9essayez. Si le probl\u00e8me persiste, joignez les d\u00e9tails ci-dessous \u00e0 votre rapport.
 msg.quotaError|Windows a atteint une limite de ressources. Patientez un instant et r\u00e9essayez. Si le probl\u00e8me persiste, red\u00e9marrez le lanceur et indiquez dans votre rapport ce que vous faisiez au moment de l\u2019erreur.
 ui.close|Fermer
 ctl.title|Commandes - clavier, souris et raccourcis

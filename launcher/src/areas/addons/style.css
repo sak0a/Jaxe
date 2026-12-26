@@ -378,3 +378,76 @@
   align-items: center;
   gap: var(--s4) var(--s10);
 }
+
+.mod-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s6);
+  padding-bottom: var(--s12);
+  margin-bottom: var(--s16);
+  border-bottom: var(--line-width) solid var(--line);
+}
+
+.mod-manager .mod-search {
+  width: 100%;
+  margin-bottom: var(--s14);
+}
+
+.mod-grid,
+.mod-manager .item-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: var(--s12);
+}
+
+.mod-grid .row.filtered-out {
+  display: none;
+}
+
+.mod-manager .mod-grid .row {
+  grid-template: "text text more" 1fr "control get get" auto "out out out" auto "help help help" auto / auto minmax(0, 1fr) auto;
+  padding: var(--s16);
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+
+.mod-grid .row .row-text {
+  margin: 0 0 var(--s14);
+}
+.mod-grid .row .row-hint {
+  white-space: normal;
+  line-height: var(--l18);
+}
+.mod-manager .mod-grid .row > .row-control {
+  margin: 0;
+  align-self: center;
+  justify-content: flex-start;
+}
+.mod-manager .mod-grid .row .addons-get {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s6);
+  margin: 0 0 0 var(--s8);
+}
+.mod-grid .addons-get .button {
+  min-width: 0;
+  padding-inline: var(--s10);
+}
+.mod-grid .row:has([aria-checked="true"]) {
+  border-color: var(--accent);
+}
+.mod-manager .item-list > .item {
+  padding: var(--s14);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--r2);
+  background: var(--surface2);
+  align-items: flex-start;
+}
+.mod-manager .item-list > .item .action-row {
+  width: 100%;
+  justify-content: flex-end;
+  align-self: flex-end;
+}
+.mod-manager .item-list:not(:empty) {
+  margin-block: var(--s14);
+}

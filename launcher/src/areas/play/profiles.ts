@@ -1,5 +1,6 @@
 // The profile: a card for each series of graphics cards, and a remark when it means lighter detail.
 import type { App } from "../../app.ts";
+import { ask } from "../../controls/dialog.ts";
 import { button } from "../../controls/button.ts";
 import { h, newId } from "../../dom.ts";
 import { icon } from "../../icons/index.ts";
@@ -36,6 +37,7 @@ function profileCard(app: App, card: (typeof cards)[number]): View {
       onclick: async () => {
         // Picking resets settings; the picked one only says that it is.
         if (app.facts.known.playProfile?.picked === series) return;
+        if (!await ask(t("home.confirmProfile", name.textContent ?? series))) return;
         if (await done(app.run("play.profile", { series }))) app.toast(t("ui.profPicked", name.textContent));
       },
     },

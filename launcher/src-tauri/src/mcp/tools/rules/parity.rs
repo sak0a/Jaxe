@@ -157,7 +157,9 @@ fn the_rows_are_as_the_window_has_them() {
     assert_eq!(window.worlds.len(), WORLDS);
     let mut seen = [0; 3];
     for (world, rows) in worlds.iter().zip(window.worlds) {
-        for (place, mut wanted) in schema().places().zip(rows) {
+        let places = crate::mcp::tools::settings::window_places();
+        assert_eq!(places.len(), rows.len());
+        for (place, mut wanted) in places.zip(rows) {
             // One that is not there cannot be used either.
             wanted.2 &= wanted.1;
             seen[usize::from(wanted.1) + usize::from(wanted.2)] += 1;

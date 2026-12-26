@@ -40,7 +40,7 @@ export const preview: PreviewArea = {
     playProfile: { picked: own, own, polaris: false, low: false, small: false },
     playStatus: status,
     setups,
-    lastSession: { session: { when: "2026-12-23T20:41:00", minutes: 73, avg: 88, busy: 71, freezes: 0, hitches: 6 } },
+    lastSession: { session: { when: "2026-12-23T20:41:00", minutes: 73, avg: 88, peak: 117, samples: [79,83,90,84,86,95,96,81,75,97,88,83,82,91,117,95,87,82,88,97,90,93,78,71,82,95,86,81,90,93,89,85], busy: 71, freezes: 0, hitches: 6 } },
   },
   actions: {
     browse: (_, world) =>

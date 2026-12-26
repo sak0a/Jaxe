@@ -46,7 +46,7 @@ test("each state of the shader heap has its words and only the buttons that do s
   assert.deepEqual(texts(), ["Remove", "Set to 2048 MiB"]);
   shown(heaps.foreign);
   assert.deepEqual(texts(), []);
-  assert.match(view.element.text, /a driver profile that Jaxe did not make.*Set to 1024 MiB$/);
+  assert.match(view.element.text, /a driver profile that BUNT did not make.*Set to 1024 MiB$/);
   shown(heaps.unknown);
   assert.deepEqual(texts(), ["Check again"]);
   assert.match(view.element.text, /could not be read, so nothing is offered\.Unknown/);

@@ -233,6 +233,3 @@ export async function showHistory(app: App): Promise<void> {
     buttons: [{ text: t("tune.report.copy"), glyph: "E8C8", click: () => void copy() }, { text: t("ui.close"), first: true }],
   });
 }
-
-/** The button above the tools that opens the history. */
-export const historyButton = (app: App): HTMLElement => button({ text: t("tune.history.title"), glyph: "E81C", click: () => void showHistory(app) });

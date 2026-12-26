@@ -43,11 +43,58 @@ $p = Start-Process .\BUNT.exe -ArgumentList '-NoGui' -PassThru; $null = $p.Handl
 **Coding assistants.** With `-Mcp Read`, `Settings` or `Play` the program is an MCP server on standard input and output, for
 Claude Code, Codex and others. Players add it on the System page. [MCP.md](MCP.md) says what an assistant can do and see.
 
-**Preview.** In a browser, and on macOS, the window runs on sample data with no backend and is labelled *Preview*. On
+**Preview.** In a browser, and on macOS, the window uses sample game data and is labelled *Preview*. Play layout preferences are local. The Mac preview can exchange layout drafts with a local assistant. On
 macOS, setting `JAXE_LAUNCHER_ROOT` turns the backend on, to work on a copy of an install. In a browser's console,
 `jaxePreview` plays the other programs: `jaxePreview.outside({ VSync: "On" })`, `jaxePreview.state("missing")`,
 `jaxePreview.failSaves("busy")`, or `failSaves("refused", "Extra")` for saves of one setting only.
 `pnpm build && pnpm vite preview` serves the built page under the content security policy it has in the app.
+
+## Customize Play
+
+[Standard layout](../docs/bunt-play-standard.png) · [Widget Lab](../docs/bunt-play.png) · [Previous Play screen](../docs/bunt-play-before.png)
+
+Open **Play → Edit layout** to try Minimal, Standard, Performance, Modder, Tester or Widget Lab. Drag sections or use the arrows,
+choose widths and detail levels, and preview which sections appear before, during and after play or on a warning.
+The right rail has Add, three movement modes, earlier/later arrows and component settings. Hover or focus an icon
+to see its name. Select a card and open component settings to adjust visibility, detail and fields.
+
+Drag the selected card’s lower right handle to resize it. The arrow keys on that handle also resize it. Magnetic
+widths snap to a 12-column grid. Hold Option or Alt for fine control. The layout stores a relative width and
+a minimum height, so text can wrap when the window narrows. **Reset size** restores the original size.
+
+**Widget Lab** includes a run snapshot, a Night Traffic switch, a last-session graph and benchmarks. Use **+**
+to add up to eight custom cards to any layout. Name each card in its settings and pick the fields or mod.
+The active save profile and the latest release seen by the VISE updater are separate from save slots and
+the installed VISE version. Opening Play never starts a version check. Peak FPS uses the highest five-second
+reading. The graph groups long sessions into at most 96 averages. The Mac preview shows sample data.
+
+A mod switch displays its target filename and changes the same setting as Mods when you operate it on Play.
+It is disabled during editing and gameplay, or if the target is missing, ambiguous or unavailable.
+The Mac sample starts with Night Traffic off. Its switches affect only the current preview session.
+
+**Movement** starts in Magnetic mode. Drag a section to align it to the grid, a neighboring edge or the center.
+Hold Option on Mac or Alt on Windows for free placement, or select Free. Arrow keys move a focused handle.
+Choose **Reset position** for one section or **Auto rows** to put every section back in order. Positions adapt
+to the available width. A full-width section moves vertically. Narrow it to move it horizontally.
+
+**[Layout assistant](MCP.md#play-layouts)** can draft new layouts or propose changes to saved ones.
+Review the suggestion on Play. Save to apply, cancel to return to the original, or dismiss to clear the draft.
+
+**Save as** gives the layout a name and saves a new copy. **Save layout** updates the selected named layout
+or uses the original Custom slot when editing a built-in preset. Use the Layout menu on Play to switch instantly.
+Preview and live installations keep separate preferences.
+
+**Customization** brings the Play layouts together with themes, language, UI scale and help-bar visibility.
+Select a layout to edit, copy or export it. You can rename or remove your own copies. **Export layout** writes
+one JSON file with its name, section order, sizes, detail levels, visibility rules, selected field names,
+card titles and linked mod basenames. Custom cards and resized layouts use version 2. Simpler layouts retain
+the original version 1 format. Switch states stay local.
+Game settings, file paths, themes, account information and session values stay out of it. **Import layout**
+accepts a BUNT Play layout up to 16 KB and asks for a unique name before adding it. A duplicate gets a suggested
+suffix. Cancelling leaves the selected layout and library unchanged. The importer also accepts earlier <code>jaxe-play-layout</code> files. BUNT exports use <code>bunt-play-layout</code>.
+
+**Game setup** always leads to the folder, hardware, GPU profile and quick setup. If the game folder is missing,
+Play shows the folder picker regardless of the layout.
 
 ## Test it
 

@@ -24,7 +24,7 @@ shadow.reset|Testar as sombras solares RT do perfil no lugar do valor manual. Re
 shadow.sun|PS5 Pro com sombras solares RT baixas.
 shadow.both|PS5 Pro com sombras solares m\u00e9dias e sombras solares RT baixas.
 shadow.moving|Testar sem sombras RT de objetos em movimento. Eles podem perder as sombras.
-msg.enhancedBarriers|O Jaxe requer barreiras avan\u00e7adas do Direct3D 12. Atualize o driver de v\u00eddeo ou selecione uma GPU compat\u00edvel e reinicie o Jaxe.
+msg.enhancedBarriers|O BUNT requer barreiras avan\u00e7adas do Direct3D 12. Atualize o driver de v\u00eddeo ou selecione uma GPU compat\u00edvel e reinicie o BUNT.
 nav.Play|Jogar
 nav.Graphics|Gr\u00e1ficos
 nav.Detail|Detalhe
@@ -164,10 +164,10 @@ help.Window|Fullscreen usa Borderless.\nWindowed abre uma janela com bordas. Alt
 help.Controls|Auto: mouse e teclado com mira 1:1 at\u00e9 usar um controle. Mouse and keyboard: sempre. Controller only: mouse e teclado desligados.\nF10 > Controls reatribui as teclas no jogo.
 help.Overlay|Mostra o painel de desempenho F1 desde o in\u00edcio (FPS, upscaler, gera\u00e7\u00e3o de quadros, RT, Anti-Lag, mem\u00f3ria). O F1 liga e desliga no jogo de qualquer forma.
 nr.native|Native Mochi (experimental)
-page.Neural.sub|Escolha o renderizador e o perfil. O Jaxe verifica o modelo ao iniciar. A renderiza\u00e7\u00e3o neural usa tempo da GPU.
-help.AmdNrQuickNr|Com FSR ou XeSS, o Native Mochi executa o modelo do DLSS 5 no Jaxe em RX 7000 e 9000. O AMD-NR usa o OptiScaler.
+page.Neural.sub|Escolha o renderizador e o perfil. O BUNT verifica o modelo ao iniciar. A renderiza\u00e7\u00e3o neural usa tempo da GPU.
+help.AmdNrQuickNr|Com FSR ou XeSS, o Native Mochi executa o modelo do DLSS 5 no BUNT em RX 7000 e 9000. O AMD-NR usa o OptiScaler.
 nr.nativePreset|Balanced atua antes do aumento de resolu\u00e7\u00e3o e Quality depois. Low latency usa 75% antes do aumento. Custom permite reutilizar um quadro.
-nr.managed|Escolha {0} para ajustar os valores da predefini\u00e7\u00e3o. Se o Jaxe gerencia o AMD-NR, as altera\u00e7\u00f5es no menu do jogo s\u00f3 valem nesta sess\u00e3o.
+nr.managed|Escolha {0} para ajustar os valores da predefini\u00e7\u00e3o. Se o BUNT gerencia o AMD-NR, as altera\u00e7\u00f5es no menu do jogo s\u00f3 valem nesta sess\u00e3o.
 nr.skip|Pular esta etapa mant\u00e9m o aumento de resolu\u00e7\u00e3o e a gera\u00e7\u00e3o de quadros.
 help.Compile|Os dois modos usam o mesmo cache de shaders. Smooth limita a espera em desenhos repetidos e alguns objetos podem aparecer com atraso. Efeitos que ocorrem uma \u00fanica vez ainda aguardam. Complete espera o pipeline ficar pronto e pode causar engasgos.
 help.Theme|As cores deste launcher e do menu F10 e do painel F1 do jogo.\nPurple: noite neon com silhuetas de palmeiras. Red: preto e vermelho com uma trama de carbono discreta. Midnight: azul-ard\u00f3sia e ciano el\u00e9trico com grade de micropontos. Santos: grafite e verde-esmeralda com silhuetas do horizonte de Los Santos nas laterais. Gold: obsidiana e dourado de luxo com padr\u00e3o dourado discreto. Synth: ameixa da meia-noite e rosa neon com linhas de grade retr\u00f4. Slate: cinza de est\u00fadio neutro e limpo com detalhes prateados frios, sem padr\u00e3o. Red, Santos e Gold d\u00e3o aos menus do jogo o visual escuro (JAXE_THEME red); os demais mant\u00eam as cores do jogo. O launcher muda de cor na hora, sem reiniciar.
@@ -198,7 +198,7 @@ help.CrashData|S\u00f3 quando o jogo fecha ('device removed'): o driver guarda o
 help.Hdr|Imagem HDR10 em monitor HDR. Ative o HDR no Windows antes (Configura\u00e7\u00f5es > Sistema > V\u00eddeo > Usar HDR); sem isso a imagem continua SDR.\nMenus e HUD a 200 nits (Advanced: JAXE_HDR_PAPER_WHITE=80..500). A gera\u00e7\u00e3o de quadros funciona com ele.
 help.FirstPerson|Come\u00e7a em vis\u00e3o em primeira pessoa (a c\u00e2mera nos olhos do personagem). V (c\u00e2mera: perto, longe, primeira pessoa) ou o menu F10 trocam no jogo.
 help.Prompts|Com as duas op\u00e7\u00f5es em Auto, os \u00edcones mudam ao usar o controle, o teclado ou o mouse. Reinicie o jogo ap\u00f3s alterar as op\u00e7\u00f5es.
-help.Intro|Escolha Skip para pular os v\u00eddeos de abertura. Em um perfil novo, o Jaxe usa as configura\u00e7\u00f5es inclu\u00eddas para pular a configura\u00e7\u00e3o inicial, o aviso de fotossensibilidade, os avisos de privacidade e os termos de uso. Escolha Play para iniciar normalmente.
+help.Intro|Escolha Skip para pular os v\u00eddeos de abertura. Em um perfil novo, o BUNT usa as configura\u00e7\u00f5es inclu\u00eddas para pular a configura\u00e7\u00e3o inicial, o aviso de fotossensibilidade, os avisos de privacidade e os termos de uso. Escolha Play para iniciar normalmente.
 help.Ultimate|On: o jogo recebe o conte\u00fado da edi\u00e7\u00e3o Ultimate (o upgrade Ultimate e seu pacote adicional; saves feitos com eles precisam deles). Off: s\u00f3 a edi\u00e7\u00e3o padr\u00e3o.
 help.StreamBudget|Quanta mem\u00f3ria da placa o jogo usa para carregar texturas e pr\u00e9dios. Auto: em placas de 10 GB+, \u00e9 gerenciada durante o jogo com 2 GB de folga sobre o tamanho r\u00e1pido (3600 MB Series X, 2000 MB Series S); em placas abaixo de 10 GB (ex.: 8 GB), mant\u00e9m um pool fixo (2000 MB Series S / Low end, ou at\u00e9 um ter\u00e7o da placa no Series X). Escolha um passo de 100 MB (1600-6000 MB) para ajustar \u00e0 m\u00e3o. Ch\u00e3o ou paredes borrados ou atrasados: escolha maior. FPS caindo pela metade ap\u00f3s alguns minutos: escolha menor.
 help.Mods|On: todo mod .dll e .asi da pasta mods (Ferramentas > Abrir pasta de mods) \u00e9 carregado quando o jogo inicia, assim os mods s\u00e3o compartilhados sem uma build pr\u00f3pria. Off: nenhum \u00e9 carregado (para testar se um mod causa problema).\nCom o mod de salvamento r\u00e1pido no modo hist\u00f3ria, F5 salva e F6 carrega o jogo atual. Solte as duas teclas por 1 s ao voltar ao jogo. Se o VISE usar uma delas, os dois atalhos ficam desativados.
@@ -255,7 +255,7 @@ tool.Delete Mod|Excluir mod
 tooldesc.Delete Mod|Envie um arquivo DLL ou ASI para a Lixeira. Exclua mods da comunidade em Mods.
 btn.deleteMod|Excluir
 msg.compileCanceled|A compila\u00e7\u00e3o de shaders foi cancelada. O compilador n\u00e3o foi iniciado.
-msg.retiredRadioBusy|N\u00e3o foi poss\u00edvel remover os arquivos anteriores do Spotify Radio. Feche os programas que usam a pasta do Jaxe e tente novamente.
+msg.retiredRadioBusy|N\u00e3o foi poss\u00edvel remover os arquivos anteriores do Spotify Radio. Feche os programas que usam a pasta do BUNT e tente novamente.
 msg.addonBlocked|O Windows bloqueou {0} ({1}). Os downloads autom\u00e1ticos deste mod est\u00e3o pausados. Mantenha a prote\u00e7\u00e3o ativa e consulte o hist\u00f3rico do antiv\u00edrus.
 msg.deleteAddon|Desativar {0} e excluir os arquivos instalados?
 msg.closeModGame|Feche o jogo primeiro.
@@ -277,17 +277,17 @@ msg.shaderEmpty|Ainda n\u00e3o h\u00e1 nada para preparar. Jogue para registrar 
 msg.shaderStall|Nenhum progresso por 60 segundos. Use {0} para tentar de novo. Se travar novamente, use {1} para salvar os logs do compilador.
 msg.waitGpuUpdate|Aguarde a conclus\u00e3o da verifica\u00e7\u00e3o da GPU e tente novamente para atualizar o motor.
 msg.benchSave|Teste interrompido. N\u00e3o foi poss\u00edvel preparar o save SARC0015. Extraia o pacote completo com bench/save para uma pasta com permiss\u00e3o de grava\u00e7\u00e3o e confira a pasta do jogo.
-msg.viseMultiplayer|O VISE foi ignorado porque falta o arquivo de compatibilidade multijogador. Desative o multijogador ou restaure a vers\u00e3o completa do Jaxe para usar o menu.
+msg.viseMultiplayer|O VISE foi ignorado porque falta o arquivo de compatibilidade multijogador. Desative o multijogador ou restaure a vers\u00e3o completa do BUNT para usar o menu.
 msg.viseBusy|N\u00e3o foi poss\u00edvel remover o VISE para o multijogador. Feche os programas que usam esses arquivos e tente novamente.
 msg.visePatchMismatch|Esta vers\u00e3o do VISE n\u00e3o tem um patch multijogador compat\u00edvel. Desative o multijogador para usar o menu.
 msg.viseMinimum|Requer VISE {0} ou posterior. Atualize o VISE em Ferramentas.
-msg.viseConflict|O VISE foi ignorado. O Jaxe n\u00e3o conseguiu verificar bin\\{0} e manteve o arquivo intacto. Se ele pertence a outro mod, desative o VISE ou mova o arquivo para fora de bin antes de usar o VISE.
+msg.viseConflict|O VISE foi ignorado. O BUNT n\u00e3o conseguiu verificar bin\\{0} e manteve o arquivo intacto. Se ele pertence a outro mod, desative o VISE ou mova o arquivo para fora de bin antes de usar o VISE.
 msg.shaderOffer|As configura\u00e7\u00f5es de shaders mudaram. Preparar os shaders conhecidos agora para reduzir engasgos? Se voc\u00ea pular esta etapa, o jogo vai prepar\u00e1-los conforme necess\u00e1rio.
 msg.shaderReset|Todo o cache foi movido para {0}. O jogo vai recri\u00e1-lo conforme necess\u00e1rio. A pr\u00f3xima inicializa\u00e7\u00e3o pode demorar mais.
 tool.Shader Cache Folder|Pasta do cache
 tooldesc.Shader Cache Folder|Move todo o cache, incluindo shaders e dados do jogo decodificados, para outra unidade sem recompilar. A pasta padr\u00e3o \u00e9 %LOCALAPPDATA%\\jaxe\\cache.
-msg.pickCache|Escolha uma pasta para o cache do Jaxe. A pasta atual \u00e9 {0}.
-msg.cacheMoved|O cache do Jaxe agora est\u00e1 em {0}.
+msg.pickCache|Escolha uma pasta para o cache do BUNT. A pasta atual \u00e9 {0}.
+msg.cacheMoved|O cache do BUNT agora est\u00e1 em {0}.
 ui.cacheMeasuring|calculando...
 ui.unknown|desconhecido
 ui.cacheTotal|Cache total  {0}
@@ -301,7 +301,7 @@ tooldesc.Import Save|Escolha um zip com o seu save (as pastas SARC0000~..., em q
 tool.Reset All Settings|Redefinir tudo
 tooldesc.Reset All Settings|Todos os ajustes do launcher voltam ao padr\u00e3o (a pasta do jogo, a do cache e o tema continuam). No jogo, F10 > Controls > Reset tamb\u00e9m restaura os ajustes do pr\u00f3prio jogo.
 tool.Load Save Preset|Carregar save pronto
-tooldesc.Load Save Preset|Comece de um dos saves que v\u00eam com o jaxe (saves\\presets): dois saves do in\u00edcio da hist\u00f3ria, um com 70% ou um com 100%. Antes \u00e9 feito um backup do seu save atual.
+tooldesc.Load Save Preset|Comece de um dos saves que v\u00eam com o BUNT (saves\\presets): dois saves do in\u00edcio da hist\u00f3ria, um com 70% ou um com 100%. Antes \u00e9 feito um backup do seu save atual.
 tool.Open Mods Folder|Abrir pasta de mods
 tooldesc.Open Mods Folder|Mods: coloque aqui o .dll ou .asi de um mod; ele carrega na pr\u00f3xima vez que o jogo iniciar (Sistema > Mods desliga todos). Compartilhe mods como esses arquivos.
 tool.AMD Fluid Motion Frames|AMD Fluid Motion Frames
@@ -319,7 +319,7 @@ tooldesc.Export Settings|Salva todos os ajustes do launcher num arquivo (para gu
 tool.Import Settings|Importar ajustes
 tooldesc.Import Settings|Carrega os ajustes do launcher de um arquivo exportado. A sua pasta do jogo, a do cache de shaders e as vari\u00e1veis avan\u00e7adas continuam como est\u00e3o.
 tool.Check Updates|Buscar atualiza\u00e7\u00f5es
-tooldesc.Check Updates|Procura uma vers\u00e3o mais nova. Seus ajustes, saves, cache de shaders e logs continuam. Nota: atualizar sobrescreve o jaxe.ps1 com o launcher original, ent\u00e3o fa\u00e7a backup ou reinstale o jaxe+ depois.
+tooldesc.Check Updates|Procura uma vers\u00e3o mais nova. Seus ajustes, saves, cache de shaders e logs continuam. Nota: atualizar sobrescreve o jaxe.ps1 com o launcher original, ent\u00e3o fa\u00e7a backup ou reinstale o BUNT+ depois.
 msg.resetTab|Voltar todos os ajustes desta aba ao padr\u00e3o?
 msg.resetAll|Voltar todos os ajustes do launcher ao padr\u00e3o? (A pasta do jogo, a do cache e o tema continuam.)
 msg.resetAllDone|Todos os ajustes do launcher voltaram ao padr\u00e3o.
@@ -330,7 +330,7 @@ msg.commitRequest|O Windows recusou uma solicita\u00e7\u00e3o de {0} bytes para 
 msg.commitSample|Perto do momento da recusa, o sistema tinha {0:F1} de {1:F1} MiB de mem\u00f3ria comprometida.
 msg.slotEmpty|O Slot {0} est\u00e1 vazio. Configure tudo do seu jeito e clique antes em Salvar Slot {0}.
 msg.slotFail|N\u00e3o foi poss\u00edvel salvar o slot: {0}
-msg.parameterError|O PowerShell n\u00e3o conseguiu executar um comando do inicializador. Verifique se a unidade est\u00e1 dispon\u00edvel. Extraia todo o ZIP do Jaxe em uma nova pasta com permiss\u00e3o de grava\u00e7\u00e3o e tente novamente. Se o erro persistir, inclua os dados abaixo no relat\u00f3rio.
+msg.parameterError|O PowerShell n\u00e3o conseguiu executar um comando do inicializador. Verifique se a unidade est\u00e1 dispon\u00edvel. Extraia todo o ZIP do BUNT em uma nova pasta com permiss\u00e3o de grava\u00e7\u00e3o e tente novamente. Se o erro persistir, inclua os dados abaixo no relat\u00f3rio.
 msg.quotaError|O Windows atingiu um limite de recursos. Aguarde um momento e tente novamente. Se o problema persistir, reinicie o inicializador e informe o que estava fazendo ao relatar o erro.
 ui.close|Fechar
 ctl.title|Controles - teclado, mouse e atalhos

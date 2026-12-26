@@ -32,7 +32,7 @@ fn answers(button: Option<usize>) -> Answers {
 }
 
 /// A folder with spaces, an umlaut and all that a command line would trip over.
-const PROGRAM: &str = r#"C:\Users\Jörg "JD" O'Neil\Games & Co\100% ^jaxe!\jaxe-launcher.exe"#;
+const PROGRAM: &str = r#"C:\Users\Jörg "JD" O'Neil\Games & Co\100% ^bunt!\BUNT.exe"#;
 
 fn server(level: Level) -> Server {
     Server::new(PROGRAM, level)
@@ -86,6 +86,7 @@ fn files() -> Vec<(Client, String)> {
     let mut all = vec![];
     for text in [
         CLAUDE,
+        r#"{"mcpServers":{"jaxe":{"command":"jaxe-launcher.exe","args":["-Mcp","Read"]}}}"#,
         "{}",
         "{}\n",
         r#"{"a":1,"mcpServers":{"other":{"url":"https://x"}}}"#,
@@ -97,6 +98,7 @@ fn files() -> Vec<(Client, String)> {
     }
     for text in [
         CODEX,
+        "[mcp_servers.jaxe]\ncommand = 'jaxe-launcher.exe'\nargs = ['-Mcp', 'Read']\n",
         "",
         "# only a remark\n",
         "model = \"x\"",
@@ -133,10 +135,10 @@ fn adding_updating_and_removing_gives_the_text_back_byte_for_byte() {
 
 #[test]
 fn the_entries_are_what_the_assistants_write_themselves() {
-    let server = Server::new(r"C:\Games\jaxe\jaxe-launcher.exe", Level::Settings);
-    let entry = r#"    "jaxe": {
+    let server = Server::new(r"C:\Games\bunt\BUNT.exe", Level::Settings);
+    let entry = r#"    "bunt": {
       "type": "stdio",
-      "command": "C:\\Games\\jaxe\\jaxe-launcher.exe",
+      "command": "C:\\Games\\bunt\\BUNT.exe",
       "args": [
         "-Mcp",
         "Settings"
@@ -151,8 +153,8 @@ fn the_entries_are_what_the_assistants_write_themselves() {
     let expected = CLAUDE.replacen("    }\n  },", &format!("    }},\n{entry},"), 1);
     assert_eq!(full, expected);
 
-    let entry = r#"[mcp_servers.jaxe]
-command = 'C:\Games\jaxe\jaxe-launcher.exe'
+    let entry = r#"[mcp_servers.bunt]
+command = 'C:\Games\bunt\BUNT.exe'
 args = ["-Mcp", "Settings"]
 "#;
     assert_eq!(toml::put("", &server).unwrap(), entry);
@@ -162,7 +164,7 @@ args = ["-Mcp", "Settings"]
 
 #[test]
 fn an_update_keeps_what_the_player_added_to_the_entry() {
-    let text = r#"{"mcpServers":{"jaxe":{"timeout":5000,"command":"old","args":["-mcp","read"],"env":{"A":"b"}},"z":{}}}"#;
+    let text = r#"{"mcpServers":{"bunt":{"timeout":5000,"command":"old","args":["-mcp","read"],"env":{"A":"b"}},"z":{}}}"#;
     let after = json::put(text, &Server::new("new", Level::Play)).unwrap();
     let expected = text.replace("old", "new");
     assert_eq!(
@@ -170,7 +172,7 @@ fn an_update_keeps_what_the_player_added_to_the_entry() {
         expected.replace(r#""-mcp","read""#, r#""-Mcp","Play""#)
     );
 
-    let text = "[mcp_servers.jaxe]\nenabled = false\ncommand = \"old\" # mine\nargs = [\"-Mcp\", \"Read\"]\n\n[mcp_servers.jaxe.tools.status]\napproval_mode = \"approve\"\n";
+    let text = "[mcp_servers.bunt]\nenabled = false\ncommand = \"old\" # mine\nargs = [\"-Mcp\", \"Read\"]\n\n[mcp_servers.bunt.tools.status]\napproval_mode = \"approve\"\n";
     let after = toml::put(text, &Server::new("new", Level::Play)).unwrap();
     assert_eq!(after, text.replace("old", "new").replace("Read", "Play"));
     assert_eq!(toml::cut(&after).unwrap(), "");
@@ -180,7 +182,7 @@ fn an_update_keeps_what_the_player_added_to_the_entry() {
 fn an_entry_goes_whichever_way_it_is_written_and_nothing_else_does() {
     let list = "args = [\n  \"-Mcp\", # mine\n  \"Read\",\n]\n";
     let own_table =
-        format!("\n[mcp_servers.jaxe.env]\nA = 1\n\n[mcp_servers.jaxe]\ncommand = \"x\"\n{list}");
+        format!("\n[mcp_servers.bunt.env]\nA = 1\n\n[mcp_servers.bunt]\ncommand = \"x\"\n{list}");
     // What is before the entry, the entry, and what is after it.
     for (before, entry, after) in [
         (
@@ -190,27 +192,27 @@ fn an_entry_goes_whichever_way_it_is_written_and_nothing_else_does() {
         ),
         (
             "[mcp_servers]\n",
-            "jaxe.command = \"x\"\njaxe.args = [\"-Mcp\"] # mine\n",
+            "bunt.command = \"x\"\nbunt.args = [\"-Mcp\"] # mine\n",
             "z.command = \"npx\"\n",
         ),
         (
-            "mcp_servers.jaxe2.command = \"npx\"\n",
-            "mcp_servers.jaxe = { command = \"x\", args = [\"-Mcp\"] }\n",
-            "a = '''\n[mcp_servers.jaxe]\n'''\n",
+            "mcp_servers.bunt2.command = \"npx\"\n",
+            "mcp_servers.bunt = { command = \"x\", args = [\"-Mcp\"] }\n",
+            "a = '''\n[mcp_servers.bunt]\n'''\n",
         ),
         (
             "mcp_servers = { ",
-            "jaxe = { command = \"x\", args = [\"-Mcp\"] }, ",
+            "bunt = { command = \"x\", args = [\"-Mcp\"] }, ",
             "z = { command = \"npx\" } }\n",
         ),
         (
             "mcp_servers = { z = { command = \"npx\" }",
-            ", jaxe = { command = \"x\", args = [\"-Mcp\"] }",
+            ", bunt = { command = \"x\", args = [\"-Mcp\"] }",
             " }\n",
         ),
         (
             "[mcp_servers.z]\n",
-            "\n[[mcp_servers.jaxe]]\na = 1\n\n[[mcp_servers.jaxe]]\n",
+            "\n[[mcp_servers.bunt]]\na = 1\n\n[[mcp_servers.bunt]]\n",
             "\n[y]\n",
         ),
     ] {
@@ -234,7 +236,7 @@ fn a_file_with_a_mistake_is_never_changed() {
         "{\"a\": }",
         "{\n  // remark\n  \"a\": 1\n}",
         "{\"mcpServers\": []}",
-        "{\"mcpServers\": {\"jaxe\": {}}",
+        "{\"mcpServers\": {\"bunt\": {}}",
     ];
     let codex = ["model = ", "a = 1\na = 2\n", "mcp_servers = 1\n", "[x\n"];
     let all = claude.map(|text| (Client::Claude, text)).into_iter();
@@ -310,7 +312,7 @@ fn the_window_sees_each_step_and_the_file_comes_back() {
             // As long as before: only the time of the file says that it is another one.
             assert!(put(&home.places, &Console, client, &server(Level::Play)).unwrap());
             assert_eq!(home.look(client).level, Some(Level::Play));
-            let elsewhere = Server::new(r"D:\old\jaxe-launcher.exe", Level::Play);
+            let elsewhere = Server::new(r"D:\old\BUNT.exe", Level::Play);
             put(&home.places, &Console, client, &elsewhere).unwrap();
             assert_eq!(home.look(client).state, State::Moved);
             cut(&home.places, &Console, client).unwrap();
@@ -323,8 +325,8 @@ fn the_window_sees_each_step_and_the_file_comes_back() {
 
 #[test]
 fn somebody_elses_entry_is_replaced_only_after_asking_and_never_removed() {
-    let claude = r#"{"mcpServers":{"jaxe":{"command":"node","args":["x.js"],"timeout":9}}}"#;
-    let codex = "[mcp_servers.jaxe]\nurl = \"https://example.com/mcp\"\ntimeout = 9\n";
+    let claude = r#"{"mcpServers":{"bunt":{"command":"node","args":["x.js"],"timeout":9}}}"#;
+    let codex = "[mcp_servers.bunt]\nurl = \"https://example.com/mcp\"\ntimeout = 9\n";
     for (client, text) in [(Client::Claude, claude), (Client::Codex, codex)] {
         let home = Home::new();
         let file = home.write(client, text);
@@ -524,7 +526,7 @@ fn a_level_is_read_whatever_its_case_and_an_unknown_one_is_none() {
     }
     for args in [vec!["-Mcp"], vec!["-Mcp", "All"]] {
         let args = args.into_iter().map(str::to_owned).collect();
-        let command = r"C:\Games\jaxe\jaxe-launcher.exe".to_owned();
+        let command = r"C:\Games\bunt\BUNT.exe".to_owned();
         let server = Server { command, args };
         assert!(server.is_ours() && server.level().is_none());
     }
@@ -539,16 +541,16 @@ fn another_program_with_such_an_argument_is_not_a_launcher() {
     };
     for (command, args) in [
         ("docker", &["run", "x", "-mcp"][..]),
-        ("docker", &["run", "jaxe", "-mcp", "Read"]),
+        ("docker", &["run", "bunt", "-mcp", "Read"]),
         ("tool.exe", &["-mcp"]),
-        (r"C:\jaxe\tool.exe", &["-mcp", "serve"]),
-        ("jaxe-launcher.exe", &[]),
+        (r"C:\bunt\tool.exe", &["-mcp", "serve"]),
+        ("BUNT.exe", &[]),
     ] {
         assert!(!ours(command, args), "{command} {args:?}");
     }
     // Renamed by the player, and one of a later version with another level.
     assert!(ours(r"D:\start.exe", &["-Mcp", "read"]));
-    assert!(ours("/x/jaxe-launcher", &["-mcp", "Everything"]));
+    assert!(ours("/x/BUNT", &["-mcp", "Everything"]));
     assert!(ours("BUNT.exe", &["-mcp", "Everything"]));
     assert!(!ours("other-bunt.exe", &["-mcp", "Everything"]));
 }
@@ -581,7 +583,7 @@ fn the_window_is_told_before_a_job_ends() {
 /// to no model:
 /// `JAXE_CLAUDE=/path/to/claude JAXE_CODEX=/path/to/codex cargo test real_assistants -- --ignored`
 ///
-/// On Windows `JAXE_LAUNCHER` is also needed, a built `jaxe-launcher.exe`: a copy of it is what they start.
+/// On Windows `JAXE_LAUNCHER` is also needed, a built `BUNT.exe`: a copy of it is what they start.
 #[test]
 #[ignore = "needs Claude Code and Codex"]
 fn the_real_assistants_read_what_was_written() {
@@ -594,12 +596,12 @@ fn the_real_assistants_read_what_was_written() {
         let dir = home.dir.path();
         // It prints nothing and stands in for the launcher.
         #[cfg(unix)]
-        let program = dir.join(r#"Jörg "JD" O'Neil & Co 100% ^!/jaxe-launcher.exe"#);
+        let program = dir.join(r#"Jörg "JD" O'Neil & Co 100% ^!/BUNT.exe"#);
         #[cfg(unix)]
         testing::program(&program, "exit 0");
         // The launcher itself, in an install.
         #[cfg(windows)]
-        let program = dir.join(r"Jörg JD O'Neil & Co 100% ^!\jaxe-launcher.exe");
+        let program = dir.join(r"Jörg JD O'Neil & Co 100% ^!\BUNT.exe");
         #[cfg(windows)]
         {
             fs::create_dir_all(program.parent().unwrap()).unwrap();
@@ -645,7 +647,7 @@ fn the_real_assistants_read_what_was_written() {
         for level in [Level::Read, Level::Play] {
             put(&home.places, &Console, client, &Server::new(program, level)).unwrap();
             println!("{}", fs::read_to_string(&file).unwrap());
-            let (one, all) = (run(&["get", "jaxe"]), run(&["list"]));
+            let (one, all) = (run(&["get", "bunt"]), run(&["list"]));
             println!("{one}\n{all}");
             for text in [&one, &all] {
                 assert!(text.contains(program), "{text}");
@@ -654,18 +656,18 @@ fn the_real_assistants_read_what_was_written() {
             assert!(all.contains("other"), "{all}");
         }
         cut(&home.places, &Console, client).unwrap();
-        assert!(!run(&["list"]).contains("jaxe"));
+        assert!(!run(&["list"]).contains("bunt"));
         // And the other way round: what the assistant wrote itself is known here.
         run(&match client {
             Client::Claude => vec![
-                "add", "--scope", "user", "jaxe", "--", program, "-Mcp", "Read",
+                "add", "--scope", "user", "bunt", "--", program, "-Mcp", "Read",
             ],
-            Client::Codex => vec!["add", "jaxe", "--", program, "-Mcp", "Read"],
+            Client::Codex => vec!["add", "bunt", "--", program, "-Mcp", "Read"],
         });
         let row = look(&home.places, client, Path::new(program));
         assert_eq!((row.state, row.level), (State::Added, Some(Level::Read)));
         cut(&home.places, &Console, client).unwrap();
-        assert!(!run(&["list"]).contains("jaxe"));
+        assert!(!run(&["list"]).contains("bunt"));
         if client == Client::Claude {
             // Many at once: what Claude Code says it saved is there afterwards, and so is what the launcher saved.
             // The sample has half a character, which `Value` cannot read.
@@ -691,7 +693,7 @@ fn the_real_assistants_read_what_was_written() {
             let text = fs::read_to_string(&file).unwrap();
             let all: Value = serde_json::from_str(&text).unwrap();
             let there = |name: &str| all["mcpServers"][name].is_object();
-            assert!(there("jaxe") && there("other"), "{text}");
+            assert!(there("bunt") && there("other"), "{text}");
             let kept: Vec<bool> = names.iter().map(|name| there(name)).collect();
             assert_eq!(kept, saved, "{text}");
         }

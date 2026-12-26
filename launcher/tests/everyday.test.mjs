@@ -215,13 +215,24 @@ test("the group leads to the pages of its settings", () => {
   for (const link of links) assert.equal(link.attributes["aria-description"], t("play.everydayPage", link.text));
 });
 
-test("the Play page has the group, with a row for each of its settings, after the profiles", async () => {
-  const { area } = await import("../src/areas/play/index.ts");
-  const { app } = open();
-  const page = area.pages.Play({ ...app, jobs: { subscribe: () => () => {}, running: undefined }, run: async () => undefined, job: async () => false, preview: true });
+test("the Play page mounts the compact everyday selection and keeps full controls available", async () => {
+  const { playHome } = await import("../src/areas/play/home.ts");
+  const { app, state } = open();
+  const page = playHome({ ...app, jobs: { subscribe: () => () => {}, running: undefined }, run: async () => undefined, job: async () => false, preview: true },
+    () => ({element: document.createElement("div"), sync() {}}));
   const [group] = page.element.all((element) => element.className === "section play-everyday");
   assert.ok(group);
-  assert.deepEqual(group.all((element) => element.className === "row").map((row) => row.attributes["data-key"]), EVERYDAY);
-  const parts = page.element.children.map((child) => child.all((element) => /play-profiles|play-everyday$|play-columns/.test(element.className))[0]?.className);
-  assert.deepEqual(parts, ["play-columns", "play-profiles", "section play-everyday", "play-columns"]);
+  assert.deepEqual(group.all((element) => element.className === "row").map((row) => row.attributes["data-key"]), ["Resolution", "Upscaler", "FrameGen"]);
+  const expanded = everydaySection(app, EVERYDAY);
+  assert.deepEqual(expanded.element.all((element) => element.className === "row").map((row) => row.attributes["data-key"]), EVERYDAY);
+  assert.equal(part(page.element, "play-folder"), undefined);
+  app.facts.known.gameFolder = { state: "missing", path: "", exe: "", id: "" };
+  page.sync();
+  const picker = part(page.element, "play-folder");
+  assert.ok(picker.all((element) => element.tag === "button" && !element.hidden && element.text === t("ui.choose")).length);
+  app.facts.known.gameFolder = { state: "ok", path: "Game", exe: "game.exe", id: "demo" };
+  page.sync();
+  assert.equal(part(page.element, "play-folder"), undefined);
+  assert.deepEqual(state.edits, []);
+  page.close();
 });
