@@ -97,6 +97,7 @@
 //! reads them (a build, a structure copy, the passes that write a copy of positions or an
 //! instance array).
 
+mod build_scratch;
 pub(crate) mod current;
 mod static_reuse;
 pub(crate) use static_reuse::{SourceMiss, enabled as retaining_statics};
@@ -4395,10 +4396,6 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
     let mut descs = Vec::new();
     // Each build's level and bytes, beside `descs` ([`hazard`]).
     let mut shapes: Vec<Shape> = Vec::new();
-    // Each build's scratch: the title's (a host address) or a range of the layer's buffer (an
-    // offset in it, for a rehydrate).
-    let mut scratch_at: Vec<Result<u64, u64>> = Vec::new();
-    let mut scratch_len = 0u64;
     // The bottom levels' copies to write (job, range).
     let mut writes: Vec<(usize, Arc<Range>)> = Vec::new();
     // A qword of the call's post-build buffer for each structure built with ALLOW_COMPACTION
@@ -4521,8 +4518,8 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
                 info.ScratchDataSizeInBytes
             };
             // Older reservations can still be sized for a refit. Use a
-            // distinct aligned slice of the list's private scratch for those.
-            match job.scratch.filter(|&(at, range)| {
+            // private scratch slice for those, just as for a rehydrate.
+            let scratch = match job.scratch.filter(|&(at, range)| {
                 !private_scratch(radeon && job.top, at, range, need)
             }) {
                 // (an update the layer makes a full build needs the full build's scratch, more
@@ -4532,16 +4529,8 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
                     gone(m, job.dest);
                     continue;
                 }
-                Some((at, _)) => scratch_at.push(Ok(at)),
-                None => {
-                    scratch_at.push(Err(scratch_len));
-                    scratch_len += need.max(1).next_multiple_of(256);
-                }
-            }
-            // (the layer's own scratch is a range of its own for each build: none meets another)
-            let scratch_bytes = match scratch_at.last() {
-                Some(Ok(at)) => Some((*at, need.max(1))),
-                _ => None,
+                Some((at, _)) => Some(at),
+                None => None,
             };
             // (a range of a slab keeps its size; an update keeps the structure's)
             let size = match &lease {
@@ -4647,7 +4636,8 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
             shapes.push(Shape {
                 top: job.top,
                 dest: (gpu, size.max(1)),
-                scratch: scratch_bytes,
+                scratch,
+                need: need.max(1),
             });
             let counter = match (rehydrate, job.top, updating) {
                 (true, ..) => C_REHYDRATES,
@@ -4707,26 +4697,26 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
     if descs.is_empty() {
         return passes;
     }
-    // The layer's scratch, for a rehydrate call's builds.
-    SCRATCH_MOST.fetch_max(scratch_len, Ordering::Relaxed);
-    let scratch = if scratch_len == 0 {
-        None
-    } else {
-        let Some(scratch) = scratch_buffer(scratch_len) else {
-            // The structures stay mapped but unbuilt this time: they are taken out.
-            let mut m = map();
-            for (_, k, _) in &descs {
-                m.as_mut().and_then(|m| gone(m, jobs[*k].dest));
-            }
-            return passes;
-        };
-        Some(scratch)
+    // Plan only the accepted builds, in recording order. An overflow has
+    // the same cleanup as failing to allocate the layer's scratch.
+    let guard = RDNA2_GUARD.load(Ordering::Relaxed);
+    let planned = build_scratch::plan(&shapes, guard, build_barriers());
+    let Some((steps, scratch_len, scratch)) = planned.and_then(|(steps, len)| {
+        SCRATCH_MOST.fetch_max(len, Ordering::Relaxed);
+        let scratch = if len == 0 { None } else { Some(scratch_buffer(len)?) };
+        Some((steps, len, scratch))
+    }) else {
+        // The structures stay mapped but unbuilt this time: they are taken out.
+        let mut m = map();
+        for (_, k, _) in &descs {
+            m.as_mut().and_then(|m| gone(m, jobs[*k].dest));
+        }
+        return passes;
     };
     // SAFETY: a live buffer.
     let base = scratch
         .as_ref()
         .map_or(0, |s| unsafe { s.GetGPUVirtualAddress() });
-    let guard = RDNA2_GUARD.load(Ordering::Relaxed);
     let local = post.as_ref().filter(|_| guard).and_then(|_| {
         let bytes = u64::from(slots) * 8;
         if bytes == 0 {
@@ -4780,7 +4770,6 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
     }
     crate::frame_lab::note(crate::frame_lab::Op::RayBuild);
     MOST_BUILDS.fetch_max(descs.len() as u64, Ordering::Relaxed);
-    let serial = build_barriers();
     // SAFETY: an open list; the structures, scratch and inputs live while the list holds
     // them; the geometry descriptions live through the calls.
     unsafe {
@@ -4788,25 +4777,15 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
         let post_gpu = local.as_ref().map(|(card, _)| card)
             .or_else(|| post.as_ref().map(|p| &p.resource))
             .map_or(0, |buffer| buffer.GetGPUVirtualAddress());
-        // The first of the call's builds since the last barrier between them. D3D12 runs builds
-        // with no barrier between them at once: one that reads or writes bytes another of them
-        // writes goes behind a barrier ([`hazard`]), and with `JAXE_RT_BUILD_BARRIERS` every one.
-        let mut since = 0;
-        for (i, ((desc, k, slot), at)) in descs.iter_mut().zip(&scratch_at).enumerate() {
-            if since < i {
-                let met = hazard(&shapes[since..i], &shapes[i]);
-                if let Some(h) = met {
-                    hazard_seen(h);
-                }
-                if met.is_some() || serial || batch_full(guard, i - since) {
-                    l4.ResourceBarrier(&[uav_barrier()]);
-                    since = i;
-                }
+        for ((desc, k, slot), step) in descs.iter_mut().zip(&steps) {
+            if let Some(h) = step.hazard {
+                hazard_seen(h);
             }
-            desc.ScratchAccelerationStructureData = match *at {
-                Ok(title) => title,
-                Err(offset) => base + offset,
-            };
+            if step.barrier {
+                // Global UAV barrier. The next group can now reuse private scratch.
+                l4.ResourceBarrier(&[uav_barrier()]);
+            }
+            desc.ScratchAccelerationStructureData = step.address(base);
             let info = slot.map(
                 |s| D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_DESC {
                     DestBuffer: post_gpu + 8 * u64::from(s),
@@ -4877,7 +4856,14 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
 struct Shape {
     top: bool,
     dest: (u64, u64),
-    scratch: Option<(u64, u64)>,
+    scratch: Option<u64>,
+    need: u64,
+}
+
+impl Shape {
+    fn title_scratch(&self) -> Option<(u64, u64)> {
+        self.scratch.map(|at| (at, self.need))
+    }
 }
 
 /// Why a build of a call goes behind the builds of the call before it ([`hazard`]).
@@ -4926,8 +4912,8 @@ fn hazard(before: &[Shape], next: &Shape) -> Option<Hazard> {
     if before.iter().any(|b| meets(b.dest, next.dest)) {
         return Some(Hazard::Dest);
     }
-    if let Some(s) = next.scratch
-        && before.iter().filter_map(|b| b.scratch).any(|b| meets(b, s))
+    if let Some(s) = next.title_scratch()
+        && before.iter().filter_map(Shape::title_scratch).any(|b| meets(b, s))
     {
         return Some(Hazard::Scratch);
     }
@@ -7205,7 +7191,8 @@ mod hazard_tests {
         let bottom = |at: u64, scratch: u64| Shape {
             top: false,
             dest: (at, 0x100),
-            scratch: Some((scratch, 0x100)),
+            scratch: Some(scratch),
+            need: 0x100,
         };
         let a = bottom(0x1000, 0x9000);
         // Apart in both: none.
@@ -7224,13 +7211,15 @@ mod hazard_tests {
         let top = Shape {
             top: true,
             dest: (0x3000, 0x100),
-            scratch: Some((0xA000, 0x100)),
+            scratch: Some(0xA000),
+            need: 0x100,
         };
         assert_eq!(hazard(&[a], &top), Some(Hazard::Top));
         let other = Shape {
             top: true,
             dest: (0x4000, 0x100),
-            scratch: Some((0xB000, 0x100)),
+            scratch: Some(0xB000),
+            need: 0x100,
         };
         assert_eq!(hazard(&[other], &top), None);
         assert_eq!(hazard(&[], &top), None);
