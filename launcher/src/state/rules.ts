@@ -28,7 +28,9 @@ export interface Rules {
   counts?(row: Row, world: World): boolean | undefined;
 }
 
-const all: readonly Rules[] = [hardware, play, fixes, addons, neural];
+const all: readonly Rules[] = [hardware, play, fixes, addons, neural, {
+  visible: ({ key }, { facts }) => key !== "CrashReports" || facts.reporting?.send !== false,
+}];
 
 export function availability(row: Row, world: World): Availability {
   for (const rules of all) {

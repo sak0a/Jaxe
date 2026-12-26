@@ -86,7 +86,7 @@ export const area: Area = {
   tools: {
     "Save Logs": { run: (app) => app.job("reports.save") },
     "Open Logs": { run: (app) => app.run("reports.open") },
-    "Send Feedback": { run: writeFeedback },
-    "Tester Key": { run: testerLogin },
+    "Send Feedback": { run: writeFeedback, blocked: (app) => app.facts.known.reporting?.send ? undefined : t("reports.off") },
+    "Tester Key": { run: testerLogin, blocked: (app) => app.facts.known.reporting?.login ? undefined : t(app.facts.known.reporting?.send ? "reports.loginOff" : "reports.off") },
   },
 };

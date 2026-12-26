@@ -10,6 +10,7 @@ export interface Tester {
 
 declare module "../../state/facts.ts" {
   interface Facts {
+    reporting: { send: boolean; login: boolean };
     tester: Tester;
   }
 }

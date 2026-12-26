@@ -216,14 +216,15 @@ pub fn ask(ctx: &Arc<Ctx>, ui: &dyn Ui, crash: &Crash) -> Done<Option<Text>> {
         && crash.diagnosis.is_empty()
         && settings.is("CrashData", "Off")
         && !settings.on("DebugMode");
-    let always = settings.is("CrashReports", "Always");
+    let offline = ctx.reports.outside().relay.reports.is_empty();
+    let always = !offline && settings.is("CrashReports", "Always");
     let wish = if always {
         if !crash.diagnosis.is_empty() {
             say(ui, false, crash.diagnosis.clone());
         }
         Wish::Send
     } else {
-        wish(ui, crash, settings.is("CrashReports", "Never"))
+        wish(ui, crash, offline || settings.is("CrashReports", "Never"))
     };
     if wish == Wish::Nothing && ctx.jobs.closing() {
         // Closing the launcher is no answer: the next start asks again.

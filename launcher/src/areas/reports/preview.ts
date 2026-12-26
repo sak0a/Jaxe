@@ -5,7 +5,7 @@ import "./facts.ts";
 const text = (key: string, ...args: string[]) => ({ key, args });
 
 export const preview: PreviewArea = {
-  facts: { tester: { loggedIn: false, earlier: false, name: null } },
+  facts: { reporting: { send: false, login: false }, tester: { loggedIn: false, earlier: false, name: null } },
   actions: {
     save: (_, world) =>
       world.job("reports.save", async (stage) => {

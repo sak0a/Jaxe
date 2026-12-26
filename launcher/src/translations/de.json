@@ -989,6 +989,7 @@
   "reports.savedFull": "Vollständige Logs auf deinem Desktop gespeichert.",
   "reports.sendingFeedback": "Dein Feedback wird gesendet",
   "reports.testerAbout": "Nur für Tester: Melde dich mit dem Fluxer-Konto an, das die Rolle Tester in der jaxe-Community hat. Dieser PC darf dann mehr Berichte senden, jeweils vollständig und mit deinem Namen.",
+  "reports.off": "Für BUNT ist kein Meldedienst eingerichtet. Du kannst die Logs lokal speichern.",
   "reports.testerLogin": "Tester-Login",
   "reports.testerNote": "Tester in der jaxe-Community auf Fluxer können mehr Berichte senden, jeweils vollständig mit ihrem Namen. Melde dich mit dem Fluxer-Konto an, das die Rolle Tester hat. jaxe erfährt nur, welches Konto es ist.",
   "reports.testerTitle": "Tester-Login",

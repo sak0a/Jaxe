@@ -416,18 +416,18 @@ fn logging_out_forgets_key_and_name_also_when_offline() {
     ];
     for (i, (answers, calls)) in out.into_iter().enumerate() {
         let test = testing::ctx(&format!("logout-{i}"));
-        test.change(&[("TesterKey", KEY), ("TesterName", "ExampleTester")])
-            .unwrap();
-        assert_eq!(
-            fact(&test),
-            json!({ "loggedIn": true, "earlier": false, "name": "ExampleTester" })
-        );
         let server = Server::new(answers);
         outside(&test, |outside| {
             if calls > 0 {
                 outside.relay = server.relay();
             }
         });
+        test.change(&[("TesterKey", KEY), ("TesterName", "ExampleTester")])
+            .unwrap();
+        assert_eq!(
+            fact(&test),
+            json!({ "loggedIn": true, "earlier": false, "name": "ExampleTester" })
+        );
         action(&test.ctx, "logout", Value::Null).unwrap();
         let (outcome, lines) = ended(&test, "reports.logout");
         assert_eq!(outcome, "done");
@@ -449,6 +449,8 @@ fn logging_out_forgets_key_and_name_also_when_offline() {
 #[test]
 fn a_key_typed_into_an_earlier_launcher_is_no_login_and_can_be_removed() {
     let test = testing::ctx("login-typed");
+    let server = Server::new(vec![answer(200, "{\"ok\":true}")]);
+    outside(&test, |outside| outside.relay = server.relay());
     assert_eq!(fact(&test), nobody());
     let earlier = json!({ "loggedIn": false, "earlier": true, "name": null });
     // A mistyped one as well, and a name does not make a login of it.
@@ -461,8 +463,6 @@ fn a_key_typed_into_an_earlier_launcher_is_no_login_and_can_be_removed() {
         assert_eq!(fact(&test), earlier, "{ini}");
     }
     // It is not one of the login's keys, so there is nothing to end at the relay.
-    let server = Server::new(vec![answer(200, "{\"ok\":true}")]);
-    outside(&test, |outside| outside.relay = server.relay());
     let done = login::log_out(&test.ctx).unwrap().unwrap();
     assert_eq!(
         done.english(),
@@ -574,4 +574,24 @@ fn a_browser_with_long_headers_gets_in_and_sees_the_page() {
     let answers: Vec<(String, bool)> = answers.into_iter().take(2).collect();
     assert!(answers[0].0.starts_with("HTTP/1.1 404 ") && answers[0].1);
     assert!(answers[1].0.contains("Go back to the jaxe launcher") && answers[1].1);
+}
+
+#[test]
+fn without_a_relay_only_local_report_actions_are_available() {
+    let test = testing::ctx("no-relay");
+    outside(&test, |outside| {
+        outside.relay.reports.clear();
+        outside.relay.builtin.clear();
+    });
+    assert_eq!(fact(&test), nobody());
+    assert_eq!(
+        test.facts()["reporting"],
+        json!({ "send": false, "login": false })
+    );
+    for name in ["login", "logout", "feedback"] {
+        assert!(matches!(
+            action(&test.ctx, name, Value::Null),
+            Err(Refusal::Unknown)
+        ));
+    }
 }

@@ -22,7 +22,7 @@ use crate::text::Text;
 use crate::ui::Ui;
 
 /// `$BuiltinReportUrl`.
-const BUILTIN: &str = "https://jaxe-report-relay.jaxe-reports.workers.dev/v1/report";
+const BUILTIN: &str = "";
 /// No answer of the relay is longer.
 const LARGEST_ANSWER: u64 = 64 << 10;
 /// The relay takes 2 MB with everything around the zip.
@@ -73,7 +73,9 @@ impl Relay {
 
     /// The key as a report may carry it: only to the built-in relay.
     pub fn key<'a>(&self, key: &'a str) -> Option<&'a str> {
-        Some(key.trim()).filter(|key| !key.is_empty() && self.reports == self.builtin)
+        Some(key.trim()).filter(|key| {
+            !key.is_empty() && !self.builtin.is_empty() && self.reports == self.builtin
+        })
     }
 }
 
@@ -440,4 +442,16 @@ fn reset_time() -> Option<String> {
     let reset = tomorrow.and_hms_opt(0, 0, 0)?.and_utc();
     let local = reset.with_timezone(&chrono::Local);
     Some(local.format("%Y-%m-%d %H:%M").to_string())
+}
+
+#[test]
+fn bunt_has_no_default_relay_or_login() {
+    assert!(BUILTIN.is_empty());
+    let mut relay = Relay {
+        reports: String::new(),
+        builtin: String::new(),
+    };
+    assert!(relay.key("example").is_none());
+    relay.reports = "https://example.invalid/report".to_owned();
+    assert!(relay.key("example").is_none());
 }

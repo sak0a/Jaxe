@@ -303,7 +303,7 @@ $Version = if (Test-Path -LiteralPath "$Root\version.txt") { $v = (Get-Content -
 # Where crash reports and feedback are sent: the report relay (tools\report-relay, a Cloudflare Worker that alone
 # holds the chat channel's webhook, so no secret ships in this file). Empty: the feature is off, its setting and
 # button are not shown and nothing is ever sent.
-$ReportUrl = 'https://jaxe-report-relay.jaxe-reports.workers.dev/v1/report'
+$ReportUrl = ''
 $BuiltinReportUrl = $ReportUrl
 if ($env:JAXE_REPORT_URL -match '^https://') { $ReportUrl = $env:JAXE_REPORT_URL }
 function Show-Msg($text, $buttons = 'OK', $icon = 'Information') { [Windows.Forms.MessageBox]::Show($text, 'jaxe', $buttons, $icon) }

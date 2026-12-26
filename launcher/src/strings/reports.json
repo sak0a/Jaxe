@@ -1,4 +1,5 @@
 {
+  "reports.off": "BUNT has no report service configured. Use Save Logs to keep a local copy.",
   "reports.testerLogin": "Tester Login",
   "reports.testerAbout": "Only for testers: log in with the Fluxer account that has the Tester role in the jaxe community. This PC may then send more reports, each in full and with your name.",
   "reports.testerTitle": "Tester login",

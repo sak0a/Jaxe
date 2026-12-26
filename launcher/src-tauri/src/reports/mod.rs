@@ -135,6 +135,18 @@ pub fn begin(ctx: &Arc<Ctx>) {
 
 pub fn refresh(ctx: &Arc<Ctx>) {
     // Never the key: only whether there is one, and whether it is from a login or typed into an earlier launcher.
+    let relay = &ctx.reports.outside().relay;
+    ctx.fact(
+        "reporting",
+        &json!({ "send": !relay.reports.is_empty(), "login": !relay.builtin.is_empty() }),
+    );
+    if relay.builtin.is_empty() {
+        ctx.fact(
+            "tester",
+            &json!({ "loggedIn": false, "earlier": false, "name": null }),
+        );
+        return;
+    }
     let settings = ctx.settings();
     let key = settings.get("TesterKey").trim();
     let logged_in = login::is_login(key);
@@ -156,6 +168,10 @@ struct Feedback {
 
 pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
     match name {
+        "login" | "logout" if ctx.reports.outside().relay.builtin.is_empty() => {
+            Err(Refusal::Unknown)
+        }
+        "feedback" if ctx.reports.outside().relay.reports.is_empty() => Err(Refusal::Unknown),
         "save" => {
             let id = job::start(ctx, "reports.save", |ctx, ui| {
                 save::save(ctx, ui, None)?;
@@ -234,6 +250,9 @@ fn temp(ctx: &Ctx) -> PathBuf {
 fn send(ctx: &Ctx, ui: &dyn Ui, about: &About, with_logs: bool) -> Result<bool, String> {
     let settings = ctx.settings();
     let relay = &ctx.reports.outside().relay;
+    if relay.reports.is_empty() {
+        return Err("off".to_owned());
+    }
     let key = relay.key(settings.get("TesterKey"));
     if key.is_some_and(|key| !relay::is_key(key)) {
         // It could not even be sent, and the relay would refuse it.
