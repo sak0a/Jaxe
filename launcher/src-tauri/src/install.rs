@@ -72,8 +72,23 @@ impl Install {
         self.bin().join("jaxe-rx6000.exe")
     }
 
-    pub fn has_rx6000_engine(&self) -> bool {
-        self.rx6000_engine().is_file()
+    pub fn has_rx6000_package(&self) -> bool {
+        Self::rx6000_complete(&self.bin())
+    }
+
+    /// Check both downloaded and installed files. A version stamp alone can survive an interrupted copy.
+    pub(crate) fn rx6000_complete(bin: &Path) -> bool {
+        bin.join("jaxe-rx6000.exe").is_file()
+            && fs::read_dir(bin.join("shader-replace-rx6000")).is_ok_and(|mut entries| {
+                entries.any(|entry| {
+                    entry.is_ok_and(|entry| {
+                        let path = entry.path();
+                        path.extension()
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("dxil"))
+                            && path.is_file()
+                    })
+                })
+            })
     }
 
     /// `%LOCALAPPDATA%\jaxe`, shared by every install: `cache`, `data`, `backups`, `save-identities`.

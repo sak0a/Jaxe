@@ -1283,7 +1283,7 @@
   "start.noEngine": "bin\\jaxe.exe fehlt in {0}.\nEntpacke das Release-zip erneut (manche Virenschutzprogramme stellen sie unter Quarantäne).",
   "start.noGame": "Wähle zuerst den Spielordner (den mit MicrosoftGame.Config und der .exe des Spiels).",
   "start.noLighting": "Die Shader für die Radeon-Beleuchtung fehlen. Entpacke das vollständige Release einschließlich bin\\shader-replace\\radeon-lighting, oder setze JAXE_RADEON_LIGHTING=0 unter „Erweiterte Schalter“, um ohne den Fix zu spielen.",
-  "start.noOldEngine": "Die Engine für RX 6000 konnte nicht heruntergeladen werden, deshalb startet diesmal die neueste Engine.\nPrüfe die Internetverbindung; der Launcher versucht es beim nächsten Start erneut.",
+  "start.noOldEngine": "Das RX 6000-Paket ist unvollständig. BUNT verwendet die neueste Engine mit Standard-Shadern. Prüfe den freien Speicherplatz oder installiere BUNT erneut, um die Dateien wiederherzustellen. Beim nächsten Start versucht BUNT die Reparatur erneut.",
   "start.noPrevious": "Keine frühere Startkonfiguration verfügbar.",
   "start.playFirst": "Starte zuerst einmal normal mit „Spielen“.",
   "start.previousChanged": "Build, GPU, Save-Profil, Cache oder Overrides haben sich geändert. Starte normal mit „Spielen“.",

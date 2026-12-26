@@ -12,7 +12,7 @@ use super::Run;
 
 /// `Test-Rx6000Package`. The newest engine can use its shaders too.
 pub fn has_rx6000_package(install: &Install, hw: &Hardware, s: &Settings, run: Run) -> bool {
-    wants_package(hw, s, run) && install.has_rx6000_engine()
+    wants_package(hw, s, run) && install.has_rx6000_package()
 }
 
 /// `Get-LensEffectsIssue` has nothing to say: the engine that starts can do the lens effects.

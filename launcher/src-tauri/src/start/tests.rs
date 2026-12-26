@@ -482,12 +482,28 @@ fn the_rx_6000_engine_takes_the_place_of_an_older_one() {
 }
 
 #[test]
+fn repair_uses_only_a_verified_bundled_package_without_the_network() {
+    let test = with_older("start-package-offline");
+    let (_, sha) = package(&test, &PACKAGE);
+    let bundle = test.install.bin().join("BUNT-RX6000.zip");
+    fs::copy(test.dir().join("package.zip"), bundle).unwrap();
+    let ui = Script::default();
+    assert!(fetch(&test.install, &ui, &[], &"0".repeat(64)).is_err());
+    assert_eq!(read(&test, "jaxe-rx6000.ver").unwrap(), "2");
+    fetch(&test.install, &ui, &[], &sha).unwrap();
+    assert_eq!(read(&test, "jaxe-rx6000.ver").unwrap(), "3");
+    assert_eq!(read(&test, "shader-replace-rx6000/a.dxil").unwrap(), "new");
+}
+
+#[test]
 fn a_wrong_or_incomplete_package_changes_nothing() {
     let test = with_older("start-package-wrong");
     let (url, sha) = package(&test, &PACKAGE[1..]);
     let ui = Script::default();
     assert!(fetch(&test.install, &ui, &[&url], &sha).is_err());
     assert!(fetch(&test.install, &ui, &[&url], &"0".repeat(64)).is_err());
+    let (url, sha) = package(&test, &PACKAGE[..1]);
+    assert!(fetch(&test.install, &ui, &[&url], &sha).is_err());
     assert_eq!(read(&test, "jaxe-rx6000.exe").unwrap(), "old");
     assert_eq!(read(&test, "jaxe-rx6000.ver").unwrap(), "2");
     let shaders = test.install.bin().join("shader-replace-rx6000");

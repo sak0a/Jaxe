@@ -203,6 +203,7 @@ fn the_engine_gets_the_environment_and_arguments_that_jaxe_ps1_gives_it() {
         let places = ["", "-ps"].map(|end| Place::new(&format!("start-start-{n}{end}")));
         for place in &places {
             place.file("jaxe/bin/jaxe-rx6000.exe", "older");
+            place.file("jaxe/bin/shader-replace-rx6000/test.dxil", "shader");
             place.file("jaxe/bin/jaxe-rx6000.ver", "2\r\n");
             place.file("local/jaxe/data/AB12/settings.ini", OWN);
             place.file("own/AB12/settings.ini", "before");

@@ -29,6 +29,7 @@ fn the_same_engine_runs_and_the_command_line_means_the_same() {
                     }
                     if let Some(version) = version {
                         place.file("jaxe/bin/jaxe-rx6000.ver", version);
+                        place.file("jaxe/bin/shader-replace-rx6000/test.dxil", "shader");
                     }
                     let ctx = place.ctx(Options::default());
                     let hw = hardware("Test GPU", generation, 12, 32);

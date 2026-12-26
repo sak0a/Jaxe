@@ -202,6 +202,7 @@ mod tests {
     fn no_folder_and_no_tester_key_reaches_the_window() {
         let test = testing::ctx("launch-private");
         test.file("jaxe/bin/jaxe-rx6000.exe", "MZ");
+        test.file("jaxe/bin/shader-replace-rx6000/test.dxil", "shader");
         test.machine.set(Hardware {
             generation: Gen::Rdna2,
             is_amd: true,

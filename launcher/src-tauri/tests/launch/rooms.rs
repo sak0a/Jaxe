@@ -82,6 +82,7 @@ pub fn make(pc: &Hardware) -> Rooms {
         ("version.txt", "2026.12.09.1"),
         engine,
         ("bin/jaxe-rx6000.exe", "MZ"),
+        ("bin/shader-replace-rx6000/test.dxil", "shader"),
         ("bin/jaxe-rx6000.ver", " 3\r\n"),
         ("vise-patched/vise_core.dll", ""),
         ("logs/dred-once", ""),
@@ -92,6 +93,7 @@ pub fn make(pc: &Hardware) -> Rooms {
     let old = [
         ("bin/jaxe.exe", "MZ lens_flare_intensity"),
         ("bin/jaxe-rx6000.exe", "MZ JAXE_STARBURST"),
+        ("bin/shader-replace-rx6000/test.dxil", "shader"),
         ("bin/jaxe-rx6000.ver", "2"),
     ];
     rooms.add(false, &old);

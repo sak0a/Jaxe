@@ -90,6 +90,7 @@ class WindowsPackage(unittest.TestCase):
             self.assertEqual(z.read("sixm/version.txt").decode(), "v" + build.BASE_VERSION)
             self.assertEqual(z.read("bin/jaxe-rx6000.exe"), b"engine")
             self.assertEqual(z.read("bin/jaxe-rx6000.ver"), b"3")
+            self.assertEqual(z.read("bin/BUNT-RX6000.zip"), (self.cache / build.RX).read_bytes())
             self.assertNotIn("mods/sixm_host.dll", z.namelist())
             self.assertEqual(z.read("version.txt").decode(), build.BASE_VERSION)
             self.assertEqual(z.read("bin/shader-replace/" + self.variant), b"MZnew")

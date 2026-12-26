@@ -106,6 +106,24 @@ try {
         if ($Exe -ne $ExeRx6000 -or $calls.Warn -ne 2 -or !(Test-Path $shader) -or
             (Get-Content $Rx6000Stamp) -ne '2') { throw 'Broken refresh replaced a usable rollback package' }
         Set-Content $Rx6000Stamp $Rx6000Ver
+
+        # The setup ships a pinned repair copy. Restore from it even without a network.
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $source = Join-Path $Bin 'fixture'
+        [void][IO.Directory]::CreateDirectory($source)
+        Copy-Item -LiteralPath $ExeRx6000, $shaders -Destination $source -Recurse
+        $bundle = Join-Path $Bin 'BUNT-RX6000.zip'
+        [IO.Compression.ZipFile]::CreateFromDirectory($source, $bundle)
+        $Rx6000Sha = (Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash
+        $requests = $calls.Fetch
+        Remove-Item -LiteralPath $shader
+        Use-Engine $hw $Defaults
+        if ($calls.Fetch -ne $requests -or !(Test-Path -LiteralPath $shader)) { throw 'Offline repair failed' }
+        Remove-Item -LiteralPath $shader
+        $Rx6000Sha = '0' * 64
+        Use-Engine $hw $Defaults
+        if (Test-Path -LiteralPath $shader) { throw 'Unverified repair copy was used' }
+        Copy-Item -LiteralPath "$source\shader-replace-rx6000\fixture.compute.dxil" -Destination $shader
     }
     & {
         $TitleId = 'f10-fixture'
@@ -661,6 +679,10 @@ try {
         ($launch.Cmd -join ' ') -notmatch '--card-budget 9216') { throw 'Extra lost priority' }
     'RX 6000 launch, test profile and rollback checks passed'
 } finally {
+    foreach ($name in 'fixture\shader-replace-rx6000\fixture.compute.dxil','fixture\shader-replace-rx6000','fixture\jaxe-rx6000.exe','fixture','BUNT-RX6000.zip') {
+        $path = Join-Path $Bin $name
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+    }
     foreach ($file in $shader,$shaders,$ExeRx6000,$Rx6000Stamp) { if (Test-Path -LiteralPath $file) {Remove-Item -LiteralPath $file} }
     Remove-Item -LiteralPath $Bin
 }

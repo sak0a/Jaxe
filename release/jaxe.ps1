@@ -110,7 +110,18 @@ function Use-Engine($hw, $s) {
         foreach ($url in $Rx6000Urls) {
             $tmp = Join-Path $env:TEMP "jaxe-rx6000-$(Get-Random)"
             try {
-                $x = Invoke-Background $LargeZipFetch @($url, $Rx6000Sha, $tmp, 240) 300
+                $bundle = Join-Path $Bin 'BUNT-RX6000.zip'
+                if ([IO.File]::Exists($bundle)) {
+                    [void][IO.Directory]::CreateDirectory($tmp)
+                    $zip = Join-Path $tmp 'pkg.zip'
+                    [IO.File]::Copy($bundle, $zip)
+                    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $Rx6000Sha) { continue }
+                    Add-Type -AssemblyName System.IO.Compression.FileSystem
+                    $x = Join-Path $tmp 'x'
+                    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $x)
+                } else {
+                    $x = Invoke-Background $LargeZipFetch @($url, $Rx6000Sha, $tmp, 240) 300
+                }
                 if (!$x -or "$x" -like 'err:*' -or $x -eq 'hash mismatch' -or !(Test-Rx6000Package $hw $s $x)) { continue }
                 # Finish the copy on the target volume before replacing a usable package.
                 $stage = Join-Path $Bin ("rx6000-" + [guid]::NewGuid().ToString('N'))

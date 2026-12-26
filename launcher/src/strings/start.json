@@ -1,5 +1,5 @@
 {
-  "start.noOldEngine": "The RX 6000 engine could not be downloaded, so the newest engine starts this time.\nCheck the internet connection; the launcher tries again at the next Play.",
+  "start.noOldEngine": "The RX 6000 package is incomplete. BUNT will use the newest engine with standard shaders. Check free disk space or reinstall BUNT to restore the files. Play will retry the repair.",
   "start.noPrevious": "No previous Play configuration is available.",
   "start.previousChanged": "The build, GPU, save profile, cache or overrides changed. Use normal Play.",
   "start.previousUnsupported": "The previous configuration contains an unsupported setting.",

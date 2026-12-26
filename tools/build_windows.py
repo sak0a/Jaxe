@@ -142,6 +142,8 @@ def assemble(root, runtime, engine, launcher, script, archive, version):
     cache = root / "target/package-cache"
     inputs = {name: cached_input(cache, name, sha) for name, sha in EXTRAS.items()}
     replace.update({
+        # Keep the pinned archive for offline repairs. BUNT distributes only a setup and a portable ZIP.
+        "bin/BUNT-RX6000.zip": inputs[RX],
         "sixm/mods/sixm_host.dll": inputs["sixm_host.dll"],
         "sixm/mods/sixm/sixm.dll": inputs["sixm.dll"],
         "licenses/FasterMP/fastermp-jaxe-source.patch": inputs["fastermp-jaxe-source.patch"],
@@ -158,7 +160,9 @@ def assemble(root, runtime, engine, launcher, script, archive, version):
             out.write(path, name)
         with ZipFile(inputs[RX]) as rx:
             names = rx.namelist()
-            if "jaxe-rx6000.exe" not in names or not any(n.startswith("shader-replace-rx6000/") for n in names):
+            if "jaxe-rx6000.exe" not in names or not any(
+                    n.startswith("shader-replace-rx6000/") and n.count("/") == 1
+                    and n.lower().endswith(".dxil") for n in names):
                 raise ValueError("missing RX 6000 files")
             for name in names:
                 if name != "jaxe-rx6000.exe" and not name.startswith("shader-replace-rx6000/"):

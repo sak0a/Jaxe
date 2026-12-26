@@ -58,7 +58,7 @@ pub fn runs_old_engine(
 ) -> bool {
     let shaders_do =
         hardware.generation == Gen::Rdna2 && settings.is("Engine", "Auto") && is_current(install);
-    wants_package(hardware, settings, run) && install.has_rx6000_engine() && !shaders_do
+    wants_package(hardware, settings, run) && install.has_rx6000_package() && !shaders_do
 }
 
 /// `Select-PlayEngine`. `run`: a benchmark always takes the newest.
@@ -83,11 +83,12 @@ pub fn use_engine(
     run: Run,
 ) -> Done<PathBuf> {
     let install = &ctx.install;
-    let there = install.has_rx6000_engine() && is_current(install);
-    if wants_package(hardware, settings, run) && !there {
+    if wants_package(hardware, settings, run)
+        && !(install.has_rx6000_package() && is_current(install))
+    {
         match fetch(install, ui, &URLS, SHA256) {
             Err(Stop::Cancelled) => return Err(Stop::Cancelled),
-            Err(_) if !install.has_rx6000_engine() => {
+            Err(_) if !install.has_rx6000_package() => {
                 ui.say(Kind::Warning, vec![text!("start.noOldEngine")])
             }
             // An older package still works. The next Play tries again.
@@ -101,9 +102,17 @@ pub(super) fn fetch(install: &Install, ui: &dyn Ui, urls: &[&str], sha: &str) ->
     // On the install's drive, so that the files only have to be moved into place.
     let dir = TempDir::inside(&install.root, "rx6000")?;
     let (zip, new) = (dir.path().join("pkg.zip"), dir.path().join("new"));
-    net::download_checked(ui, "RX 6000 engine", urls, sha, &zip, 240)?;
+    let bundle = install.bin().join("BUNT-RX6000.zip");
+    if bundle.is_file() {
+        fs::copy(bundle, &zip)?;
+        if !files::sha256(&zip)?.eq_ignore_ascii_case(sha) {
+            return Err(text!("app.wrongFile", "RX 6000 engine").into());
+        }
+    } else {
+        net::download_checked(ui, "RX 6000 engine", urls, sha, &zip, 240)?;
+    }
     files::unzip(&zip, &new, LARGEST)?;
-    if !new.join("jaxe-rx6000.exe").is_file() {
+    if !Install::rx6000_complete(&new) {
         return Err(text!("app.wrongFile", "RX 6000 engine").into());
     }
     Ok(place(install, &new, &dir.path().join("old"))?)
