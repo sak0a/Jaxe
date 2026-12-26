@@ -128,8 +128,12 @@ if ($TestUi -or $ProbeExe) {
     $s = @{ Theme='Purple'; Language='English' }
     $script:i18n = @{ English=@{} }
     $source = $ast.Extent.Text
-    $start = $source.IndexOf('Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase')
+    . "$PSScriptRoot\..\release\launcher\native.ps1"
+    . "$PSScriptRoot\..\release\launcher\styles.ps1"
+    $start = $source.IndexOf('$script:uiSetting = $false')
+    if ($start -lt 0) { throw 'Missing launcher UI settings initialization' }
     $end = $source.IndexOf('# A folder from the Explorer-style picker', $start)
+    if ($end -lt 0) { throw 'Missing launcher UI setup boundary' }
     . ([scriptblock]::Create($source.Substring($start, $end - $start)))
     $script:barChip = New-RebarButton
     if ($barChip.IsEnabled) { throw 'Details enabled before probe' }
@@ -163,7 +167,7 @@ if ($TestUi -or $ProbeExe) {
     }
     Set-RebarStatus $active $current
     if ($barChip.Notice.Visibility -ne 'Visible' -or
-        $barChip.Notice.Text -notlike '*Jaxe uses NVIDIA GeForce*Check for driver updates*') { throw 'Missing GPU or driver notice' }
+        $barChip.Notice.Text -notlike '*BUNT uses NVIDIA GeForce*Check for driver updates*') { throw 'Missing GPU or driver notice' }
     $dlg = New-RebarDialog $barChip.Tag
     $row = $dlg.Body.Children[0].Content.Children | Where-Object { $_ -is [Windows.Controls.Grid] }
     if (([uri]$row.Children[1].Tag).Host -ne 'www.nvidia.com') { throw 'Driver link for selected card' }
@@ -218,7 +222,7 @@ if ($ProbeExe) {
         [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([action]{}, [Windows.Threading.DispatcherPriority]::Background)
         Start-Sleep -Milliseconds 30
     }
-    if (!$barChip.IsEnabled -or $barChip.ToolTip -notlike '*Jaxe GPU:*') { throw "No live probe result. $($barChip.ToolTip)" }
+    if (!$barChip.IsEnabled -or $barChip.ToolTip -notlike '*BUNT GPU:*') { throw "No live probe result. $($barChip.ToolTip)" }
     $script:barChip.Label.Text
     $script:barChip.ToolTip
 }
