@@ -65,6 +65,48 @@ def coloured(line):
     return f"\x1b[2m{at}\x1b[0m \x1b[32m {level}\x1b[0m \x1b[2m{target}\x1b[0m\x1b[2m:\x1b[0m {rest}"
 
 
+def spike_line(ms, frame=None):
+    """The line of crates/jaxe-gpu/src/overlay/threads.rs. Its frame number is the one field, at the end."""
+    return (f"{stamp(ms)}  INFO jaxe_gpu::overlay::threads: frame spike 131.2 ms (recent median 20.0 ms), "
+            "GPU waits 6.0 ms, longest pipeline wait 120.0 ms. Nearby sample CPU 42%"
+            + ("" if frame is None else f" frame={frame}"))
+
+
+STORAGE = ("slow storage request source=file source_bytes=1048576 lane_backlog=3 failed=false "
+           "total_ms=140.00 queue_ms=2.00 read_ms=120.00 decode_ms=10.00 cache_ms=1.00 other_ms=7.00")
+CSV = "logs/perf-20261225-100000.csv"
+# Windows bench build 484367d. Times, thread ID and private text have been replaced.
+CAPTURE_LOG = "\n".join((
+    '2030-01-02T03:05:01.111112Z  INFO jaxe_gpu::frame_trace: frame trace frame=29917 mark=0 '
+    'interval_us=8131 prepare_us=1027 gpu_wait_us=0 pipeline_max_us=0 draws=1710 compiled=0 '
+    'shader_misses=0 pending=0 base_presents=1 non_ok=0 present_us=123 storage_us=0 storage_bytes=0 '
+    'residency_us=0 inline_copies=22 inline_copy_bytes=91822 enhanced_barriers=1815 '
+    'upload_refunded_bytes=0 drain_read_bytes=0 upload_pending_bytes=0 pacing_hold_us=0 window_waits=9 '
+    'inline_textures=5 skipped=0 stages_us=[0, 2, 0, 198, 302, 17, 103, 186, 0, 0, 258, 234, 106, 250, '
+    '191, 19, 0, 256, 2, 0, 710, 767, 183, 0, 0, 1]',
+    '2030-01-02T03:02:23.384421Z  WARN jaxe_hle::modules::kernel: host DLL: outside the host policy, '
+    'refused dll="NAME.dll"',
+    '2030-01-02T03:02:48.271779Z  INFO jaxe_gpu::host: slow submission begin submission=71526 queue=0 '
+    'total_us=24126 descriptors_us=0 slots_us=24125 ordering_us=0 objects_us=0 shadow_us=0 scratch_us=0',
+    '2030-01-02T03:02:34.170408Z  INFO jaxe_hle::modules::dstorage::stats::slow: slow storage request '
+    'source="cache" source_bytes=10811 lane_backlog=1 failed=false total_ms=147.14 queue_ms=147.10 '
+    'read_ms=0.00 decode_ms=0.00 cache_ms=0.04 other_ms=0.01',
+    '2030-01-02T03:02:25.777378Z  INFO jaxe_gpu::overlay::threads: frame spike 141.0 ms (recent median '
+    '1.2 ms), GPU waits 0.0 ms, longest pipeline wait 0.0 ms. Nearby sample CPU 33% busiest "thread '
+    '10000" 64% CPU 5.22 GHz GPU 1.70 GHz GPU 40 C available RAM 12554 MiB VRAM 1006/15419 MiB system '
+    'disk reads 378.2 MB/s 0.1 ms/read frame=581'))
+# tp-log.txt has CRLF line ends and a clock time before each line.
+CAPTURE_LAP = "\r\n".join((
+    "03:02:55 route: 6 points, 4698.6 m a lap, 1 laps, speed=20, up 6 m",
+    "03:04:05 lap 1 start unix=1893553445.900 utc=2030-01-02T03:04:05.900Z",
+    "03:08:01 lap 1 end unix=1893553681.061 utc=2030-01-02T03:08:01.061Z (finished)",
+    "03:08:01 fly: finished: 1 lap(s), 4698.6 m in 19560 frames unix=1893553681.061 frame 27270", ""))
+# A CSV row with no CPU sample and no card clock. Its time and intervals are filled in by the test.
+CAPTURE_ROW = ("{},0.0,0,483.7,2.07,1.00,1.59,16.90,124.82,0.07,0.00,0.00,0.00,0.00,0.00,1,0.0,0.0,,,,,,,,,"
+               "3352,6889,12548,851,15419,327,40840,1651,0,NaN,NaN,NaN,NaN,0.00,NaN,NaN,NaN,{}")
+WARM = "refuses this as a warm run"
+
+
 def drive(root, name, slow=None, *, seed=1, laps=1, lap_s=240, pace="speed=20", trace="all", lines=(),
           misses=None, encoding="utf-8", word="finished", decoys=(), late_ms=0.3):
     """A run folder. `slow` maps seconds after the first lap's start to (interval us, trace fields).
@@ -290,6 +332,116 @@ class FrameTails(unittest.TestCase):
         self.assertTrue(any("refuses this as a warm run" in note for note in report["runs"][0]["notes"]))
         self.assertEqual(report["runs"][0]["trace"]["covers_pct"], 100.0)
 
+    def test_equal_intervals_keep_their_order_and_a_missing_row_stays_missing(self):
+        for name, delay, expected in (("fast", 0.3, ("cpu_prepare", "gpu_wait")),
+                                      ("late", 50, ("cpu_prepare", "gpu_wait")),
+                                      ("missing", 0.3, ("cpu_prepare", None)),
+                                      ("ambiguous", 30, (None, None)),
+                                      ("one_frame_late", 60.3, (None, None))):
+            with self.subTest(name=name):
+                slow = {10: (60_000, dict(prepare_us=50_000)),
+                        10.06: (60_000, dict(gpu_wait_us=50_000) if expected[1] else None)}
+                drive(self.root, name, slow, lap_s=20, trace="slow", late_ms=delay)
+                report = analyse([self.root / name], band="1%")
+                first, later = sorted(report["frames"][:2], key=lambda f: f["lap_s"])
+                self.assertEqual((first["signal"], later["signal"]), expected)
+                self.assertEqual(report["runs"][0]["trace"]["rows"], sum(map(bool, expected)))
+                # Only the later frame makes the narrow band. It cannot borrow the other's row.
+                self.assertEqual(report["tails"]["0.1%"]["with_trace_row"], int(bool(expected[1])))
+
+    def test_unscored_trace_and_truncated_signal_do_not_cover_scored_frames(self):
+        folder = self.root / "edge"
+        drive(self.root, "edge", lap_s=10, trace="off")
+        (folder / CSV).write_text(f"unix_ms,present_us\n{T0},\n{T0 + 5000},4900000 100000\n"
+                                  f"{T0 + 6000},100000 900000\n{T0 + 10000},4000000\n")
+        log = folder / "stderr.log"
+        first = trace_line(T0 + 5000, 1, 100_000)
+        next_line = trace_line(T0 + 5100, 2, 100_000)
+        log.write_text(first + "\n" + next_line.split(" prepare_us")[0])
+        self.assertEqual(analyse([folder])["runs"][0]["trace"]["rows"], 0)
+        log.write_text(first + "\n" + next_line)
+        self.assertEqual(analyse([folder])["runs"][0]["trace"]["rows"], 1)
+
+    def test_capped_frames_outside_the_band_can_compete_for_a_delayed_row(self):
+        folder = self.root / "cap"
+        drive(self.root, "cap", lap_s=10, trace="off")
+        rows = [f"{T0 + i * 1000}," + " ".join(["20000"] * 50) for i in range(13)]
+        (folder / CSV).write_text("unix_ms,present_us\n" + "\n".join(rows))
+        log = folder / "stderr.log"
+        # A full trace extends two seconds beyond the lap. Even a delay of a whole frame
+        # must preserve the frame numbers when we cut back to the scored window.
+        for delay in (0.3, 2, 20.3):
+            with self.subTest(delay=delay):
+                lines = [trace_line(T0, 0, 20_000)]
+                lines += [trace_line(T0 + i * 20 + delay, i, 20_000, skipped=3 if i == 600 else 0)
+                          for i in range(1, 601)]
+                lines.append(f"{stamp(T0 + 12_000)}  WARN jaxe_gpu::host: outside the lap")
+                log.write_text("\n".join(lines))
+                full = analyse([folder], band="1%", window_ms=0)
+                self.assertEqual(full["runs"][0]["trace"]["rows"], 250)
+                self.assertEqual([f["trace"]["frame"] for f in full["frames"]], [500, 499, 498])
+                self.assertEqual(full["runs"][0]["trace"]["skipped"], 0)
+                self.assertEqual(full["runs"][0]["log"], {})
+        # A trace at each odd frame could come from the preceding even frame.
+        log.write_text("\n".join(trace_line(T0 + i * 20 + 0.3, i, 20_000) for i in range(1, 601, 2)))
+        partial = analyse([folder], band="1%")
+        self.assertEqual(partial["tails"]["1%"]["with_trace_row"], 0)
+        self.assertEqual(partial["runs"][0]["metrics"], full["runs"][0]["metrics"])
+
+    def test_first_csv_row_and_unflushed_final_traces_do_not_shift_the_cap(self):
+        drive(self.root, "steady", lap_s=10, trace="off")
+        folder = self.root / "steady"
+        rows = [f"{T0 + i * 1000}," + " ".join(["20000"] * 50) for i in range(13)]
+        (folder / CSV).write_text("unix_ms,present_us\n" + "\n".join(rows))
+        for delay in (2, 20.3, 80):
+            for extra in (0, 13):
+                with self.subTest(delay=delay, extra=extra):
+                    lines = [trace_line(T0 + i * 20 + delay, i + 50, 20_000)
+                             for i in range(-49, 601 + extra)]
+                    (folder / "stderr.log").write_text("\n".join(lines))
+                    full = analyse([folder], band="1%")
+                    self.assertEqual(full["runs"][0]["trace"]["rows"], 250)
+                    self.assertEqual([f["trace"]["frame"] for f in full["frames"]], [550, 549, 548])
+
+    def test_unstructured_warnings_remain_private_unless_quoted(self):
+        drive(self.root, "privacy", {10: (120_000, {})}, lap_s=20, trace="slow")
+        folder = self.root / "privacy"
+        warnings = ["WARN Private text", r"ERROR C:\Private\store: fault",
+                    "WARN jaxe_gpu::host: frame trace Private text"]
+        with (folder / "stderr.log").open("a") as log:
+            for i, line in enumerate(warnings):
+                print(stamp(T0 + 10_000 + i * 30), line, file=log)
+        result = analyse([folder], band="1%")
+        self.assertNotIn("Private", json.dumps(result))
+        nearby = result["frames"][0]["nearby"]
+        self.assertEqual([line["target"] for line in nearby], ["", "", "jaxe_gpu::host"])
+        quoted = analyse([folder], band="1%", quote=True)["frames"][0]["nearby"]
+        self.assertTrue(all("Private" in line["text"] for line in quoted))
+
+    def test_duplicate_logs_do_not_inflate_partial_coverage_or_skipped_counts(self):
+        folder = self.root / "copies"
+        drive(self.root, "copies", lap_s=6, trace="off")
+        (folder / CSV).write_text(f"unix_ms,present_us\n{T0},\n{T0 + 5000},\n{T0 + 6000},360000 640000\n")
+        log = folder / "stderr.log"
+        log.write_text(trace_line(T0 + 5360, 1, 360_000, skipped=2))
+        (folder / "logs/run-copy.log.err").write_text(log.read_text())
+        run = analyse([folder])["runs"][0]
+        self.assertEqual(run["trace"], dict(rows=1, covers_pct=50.0, log_files=2, skipped=2))
+        self.assertTrue(any("under 90%" in note for note in run["notes"]))
+
+    def test_named_spike_after_lap_end_survives_a_zero_window(self):
+        _, planted = drive(self.root, "clip", {18: (131_234, {})}, lap_s=20, trace="slow")
+        folder = self.root / "clip"
+        log = folder / "stderr.log"
+        number = int(re.search(r"frame=(\d+)", log.read_text())[1])
+        log.write_text(log.read_text() + spike_line(T0 + 24_000, number) + "\n"
+                       + spike_line(T0 + 24_000, number + 1))
+        report = analyse([folder], window_ms=0)
+        line, = report["frames"][0]["nearby"]
+        self.assertEqual(line["kind"], "frame spike")
+        self.assertAlmostEqual(line["after_ms"], T0 + 24_000 - planted[18], delta=1)
+        self.assertEqual(report["runs"][0]["log"], {})
+
     def test_engine_csv_with_unmeasured_clock_and_empty_thread_columns_still_reads(self):
         header = perf_columns()
         self.assertEqual((len(header), header[0], header[-1]), (44, "unix_ms", "present_us"))
@@ -308,6 +460,37 @@ class FrameTails(unittest.TestCase):
         self.assertEqual((second["preparing_ms"], second["vram_budget_mb"], second["submit_pct"]),
                          (4, 11000, 1))
         json.dumps(report, allow_nan=False)
+
+    def test_lines_of_a_recorded_capture_read_as_the_generated_ones_do(self):
+        rows, clues = frame_tails.events(CAPTURE_LOG, 0, 1e15)
+        row, = rows
+        self.assertEqual((row["frame"], row["interval_us"], row["upload_pending_bytes"], len(row["stages"]),
+                          row["stages"][21], signal(row)), (29917, 8131, 0, 26, 767, ("unexplained", 1027)))
+        self.assertEqual([(kind, target.rsplit("::", 1)[-1]) for _, kind, target, _ in clues],
+                         [("warn", "kernel"), ("slow submission begin", "host"),
+                          ("slow storage request", "slow"), ("frame spike", "threads")])
+        # The spike line names its frame after a quoted thread name and a dozen figures.
+        frame = dict(row=dict(frame=581), end_ms=clues[3][0] - 1200)
+        self.assertEqual(frame_tails.claim([frame], clues), {3: frame})
+        route, notes = frame_tails.course(CAPTURE_LAP)
+        start, end = 1_893_553_445_900, 1_893_553_681_061
+        self.assertEqual((route["length_m"], route["pace"], route["laps"], notes),
+                         (4698.6, "speed=20", [(1, start, end)], []))
+        header = perf_columns()
+        self.assertEqual(len(CAPTURE_ROW.split(",")), len(header))
+        text = "\n".join([",".join(header)] + [CAPTURE_ROW.format(start + 5000 + 1000 * i, "250000 " * 4)
+                                               for i in range(4)])
+        frames, seconds, stats, _ = frame_tails.intervals(text, route["laps"])
+        self.assertEqual((len(frames), stats["rows"], stats["pipelines_peak"]), (12, 3, 40840))
+        self.assertEqual([seconds[0][k] for k in ("process_cpu_pct", "submit_pct", "card_busy_pct",
+                                                  "vram_budget_mb")], [None, None, None, 15419])
+
+    def test_place_slow_in_two_laps_without_trace_rows_is_a_site_that_says_so(self):
+        for i in range(2):
+            drive(self.root, f"T{i}", {120: (55_000, None)}, seed=20 + i, trace="slow")
+        report = analyse([self.root / "T0", self.root / "T1"])
+        self.assertEqual(report["sites"][0]["signals"], {"no trace row": 2})
+        self.assertIn(", no trace row 2", frame_tails.table(report))
 
     def test_unusable_captures_are_refused_with_the_reason(self):
         def broken(name, change, reason):
@@ -339,6 +522,184 @@ class FrameTails(unittest.TestCase):
             analyse([self.root / "fast", self.root / "slow"])
         with self.assertRaisesRegex(ValueError, "different names"):
             analyse([self.root / "slow", self.root / "slow"])
+
+    def spiked(self, name, late_ms, frame="own"):
+        """A run with frames of 131.234 and 90 ms and a spike line logged `late_ms` after the first ends.
+
+        Returns the 1% band's frames that have a spike line nearby as {place in the band: ms after the
+        frame}, the line's time after the second frame, and the report. The CSV places a frame within 1 ms.
+        """
+        fields = dict(pipeline_max_us=120_000, compiled=3)
+        _, planted = drive(self.root, name, {100: (131_234, fields), 101.6: (90_000, {})})
+        log = self.root / name / "stderr.log"
+        text = log.read_text()
+        if frame == "own":
+            frame = int(re.search(r"frame=(\d+) mark=0 interval_us=131234 ", text)[1])
+        log.write_text(text + coloured(spike_line(planted[100] + late_ms, frame)) + "\n")
+        report = analyse([self.root / name], band="1%")
+        self.assertEqual([f["interval_ms"] for f in report["frames"][:2]], [131.234, 90.0])
+        self.assertEqual(report["runs"][0]["log"], {"frame spike": 1})
+        spikes = {place: n["after_ms"] for place, f in enumerate(report["frames"]) for n in f["nearby"]
+                  if n["kind"] == "frame spike"}
+        self.assertEqual(sum(n["kind"] == "frame spike" for f in report["frames"] for n in f["nearby"]),
+                         len(spikes))
+        return spikes, planted[100] + late_ms - planted[101.6], report
+
+    def test_frame_spike_logged_late_joins_the_frame_it_names_and_no_frame_near_its_time(self):
+        # 1.7 s late is outside the first frame's window and inside that of the frame 1.5 s after it.
+        spikes, after_second_ms, report = self.spiked("late", 1700)
+        self.assertLess(abs(after_second_ms), 1000)
+        self.assertEqual(list(spikes), [0])
+        self.assertAlmostEqual(spikes[0], 1700, delta=1)
+        self.assertEqual(report["frames"][0]["signal"], "compilation")
+        self.assertEqual(report["tails"]["1%"]["nearby"], {"frame spike": 1})
+        # Within the window of both frames it still goes to the one it names alone.
+        spikes, after_second_ms, _ = self.spiked("soon", 900)
+        self.assertLess(abs(after_second_ms), 1000)
+        self.assertEqual(list(spikes), [0])
+        self.assertAlmostEqual(spikes[0], 900, delta=1)
+
+    def test_frame_spike_naming_no_frame_or_no_joined_row_goes_to_the_frames_within_the_window(self):
+        for name, late_ms, frame in (("bare", 1700, None), ("unknown", 1700, 987_654_321),
+                                     ("both", 900, None)):
+            spikes, after_second_ms, _ = self.spiked(name, late_ms, frame)
+            self.assertEqual(0 in spikes, late_ms <= 1000, name)
+            self.assertAlmostEqual(spikes.get(0, late_ms), late_ms, delta=1, msg=name)
+            self.assertAlmostEqual(spikes[1], after_second_ms, delta=1, msg=name)
+
+    def test_slow_storage_request_is_counted_for_the_run_and_sits_beside_no_frame(self):
+        lines = [(100.05, "INFO", "jaxe_hle::modules::dstorage::stats::slow", STORAGE),
+                 (100.06, "INFO", "jaxe_gpu::host", "slow submission begin submission=7 total_us=5200")]
+        drive(self.root, "T1", {100: (131_234, dict(storage_us=90_000))}, lines=lines)
+        report = analyse([self.root / "T1"], band="1%")
+        self.assertEqual(report["runs"][0]["log"], {"slow storage request": 1, "slow submission begin": 1})
+        self.assertEqual([n["kind"] for n in report["frames"][0]["nearby"]], ["slow submission begin"])
+        self.assertEqual({n["kind"] for f in report["frames"] for n in f["nearby"]},
+                         {"slow submission begin"})
+        self.assertNotIn("slow storage request", report["tails"]["1%"]["nearby"])
+        self.assertEqual(report["frames"][0]["trace"]["storage_us"], 90_000)
+
+    def test_folder_without_an_engine_log_says_so_and_does_not_blame_the_trace(self):
+        drive(self.root, "T1", {100: (61_234, {})})
+        log = self.root / "T1/stderr.log"
+        kept = log.read_text()
+        log.unlink()
+
+        def notes():
+            run = analyse([self.root / "T1"])["runs"][0]
+            return (run["trace"]["log_files"], run["trace"]["covers_pct"],
+                    [word for word in ("no engine log", "under 90% of frames")
+                     if any(word in note for note in run["notes"])])
+
+        self.assertEqual(notes(), (0, 0.0, ["no engine log"]))
+        run = analyse([self.root / "T1"])["runs"][0]
+        self.assertIn("no engine log (stderr.log, stdout.log, run-*.log, run-*.log.err) with content was "
+                      "found in the "
+                      "folder or its logs subfolder", " ".join(run["notes"]))
+        shown = subprocess.run([sys.executable, "-B", str(TOOL), str(self.root / "T1"), "--table"],
+                               capture_output=True, text=True, check=True).stdout
+        self.assertIn("    note: no engine log (", shown)
+        log.write_text("")
+        self.assertEqual(notes(), (0, 0.0, ["no engine log"]))
+        # A log without trace rows is a different fault and keeps its own note.
+        log.write_text(stamp(T0 + 100_000) + "  INFO jaxe_gpu::session: boot stage=title elapsed_ms=9\n")
+        self.assertEqual(notes(), (1, 0.0, ["under 90% of frames"]))
+        log.unlink()
+        # The launcher's name for the log, copied beside the lap files or into logs.
+        for place in ("run-20261225-100000.log.err", "logs/run-20261225-100000.log.err"):
+            (self.root / "T1" / place).write_text(kept)
+            self.assertEqual(notes(), (1, 100.0, []))
+            (self.root / "T1" / place).unlink()
+
+    def rewritten(self, name, change, **plan):
+        """A clean run whose CSV lines pass through `change`. Returns the new text and the run's report."""
+        text, _ = drive(self.root, name, {100: (61_234, {})}, **plan)
+        lines = text.splitlines()
+        text = "\n".join(change(lines, [int(line.split(",")[0]) for line in lines[1:]])) + "\n"
+        (self.root / name / CSV).write_text(text)
+        return text, analyse([self.root / name])["runs"][0]
+
+    def test_csv_that_starts_inside_the_lap_or_stops_before_its_end_is_noted(self):
+        score = checker().score
+        text, run = self.rewritten("whole", lambda lines, at: lines)
+        self.assertEqual(run["notes"], [])
+        whole = run["metrics"]["frames"]
+        self.assertEqual(whole, score(text, T0, T0 + 240_000)["frames"])
+
+        text, run = self.rewritten(
+            "stopped", lambda lines, at: [lines[0]] + [x for x, t in zip(lines[1:], at) if t < T0 + 230_000])
+        self.assertEqual(run["notes"], ["the CSV stops before lap 1 ended, so the checker refuses the lap "
+                                        "and the figures cover only part of it"])
+        self.assertLess(run["metrics"]["frames"], whole)
+        with self.assertRaisesRegex(ValueError, "CSV does not cover lap end"):
+            score(text, T0, T0 + 240_000)
+
+        def begun(lines, at):
+            first = next(i for i, t in enumerate(at) if t > T0) + 30
+            return [lines[0]] + lines[1 + first:]
+
+        text, run = self.rewritten("begun", begun)
+        self.assertEqual(run["notes"], ["the CSV starts after lap 1 began, so the checker refuses the lap "
+                                        "and the figures cover only part of it"])
+        self.assertLess(run["metrics"]["frames"], whole)
+        with self.assertRaisesRegex(ValueError, "CSV starts after lap"):
+            score(text, T0, T0 + 240_000)
+
+    def test_csv_whose_first_and_last_rows_are_exactly_at_the_lap_ends_is_not_noted(self):
+        text, _ = drive(self.root, "exact", {100: (61_234, {})})
+        rows = text.splitlines()[1:]
+        start, end = int(rows[0].split(",")[0]), int(rows[-1].split(",")[0])
+        marks = (self.root / "exact/tp-log.txt").read_text()
+        marks = re.sub(r"(lap 1 start unix=)[\d.]+", rf"\g<1>{start / 1000:.3f}", marks)
+        marks = re.sub(r"(lap 1 end unix=)[\d.]+", rf"\g<1>{end / 1000:.3f}", marks)
+        (self.root / "exact/tp-log.txt").write_text(marks)
+        run = analyse([self.root / "exact"])["runs"][0]
+        self.assertEqual(run["notes"], [])
+        self.assertEqual(run["metrics"]["frames"], checker().score(text, start, end)["frames"])
+
+    def test_scored_row_without_present_intervals_is_counted_and_noted(self):
+        def blank(lines, at):
+            row = next(i for i, t in enumerate(at) if t > T0 + 50_000) + 1
+            lines[row] = lines[row].rsplit(",", 1)[0] + ","
+            return lines
+
+        text, run = self.rewritten("blank", blank)
+        self.assertEqual(run["csv"]["empty_rows"], 1)
+        self.assertEqual(run["notes"], ["Skipped CSV rows without present intervals (1). "
+                                        "The checker calls such a run invalid."])
+        with self.assertRaisesRegex(ValueError, "invalid interval"):
+            checker().score(text, T0, T0 + 240_000)
+        _, clean = self.rewritten("clean", lambda lines, at: lines)
+        self.assertEqual((clean["csv"]["empty_rows"], clean["csv"]["rows"]), (0, run["csv"]["rows"] + 1))
+
+    def test_shader_activity_in_a_row_across_an_end_of_the_scored_window_is_noted_as_a_cold_run(self):
+        def edit(lines, at, edge, column, value, rows):
+            first = next(i for i, t in enumerate(at) if t > edge) + 1
+            for row in range(first, first + rows if rows else len(lines)):
+                cells = lines[row].split(",")
+                cells[column] = value
+                lines[row] = ",".join(cells)
+            return lines
+
+        def result(name, edge, column, value, rows=0):
+            text, run = self.rewritten(name, lambda lines, at: edit(lines, at, edge, column, value, rows))
+            expected = checker().score(text, T0, T0 + 240_000)
+            shown = run["csv"]
+            self.assertEqual((shown["new_shader_misses"], shown["pipelines_peak"]), (0, 0))
+            self.assertEqual((shown["boundary_new_shader_misses"], shown["boundary_pipelines_peak"]),
+                             (expected["shader_misses"], expected["pipelines_peak"]))
+            self.assertEqual(run["metrics"]["frames"], expected["frames"])
+            return (shown["boundary_new_shader_misses"], shown["boundary_pipelines_peak"],
+                    [WARM in note for note in run["notes"]])
+
+        making, misses = 6, 7  # the columns of the helper's CSV
+        # The row that straddles lap start + 5 s, then the row that straddles the lap's end.
+        self.assertEqual(result("missed", T0 + 5000, misses, "6"), (2, 0, [True]))
+        self.assertEqual(result("making", T0 + 5000, making, "2", rows=1), (0, 2, [True]))
+        self.assertEqual(result("ending", T0 + 240_000, making, "3", rows=1), (0, 3, [True]))
+        # Rows that end in the first five seconds or begin after the lap are outside the checker's count.
+        self.assertEqual(result("early", T0 + 2000, making, "2", rows=1), (0, 0, []))
+        self.assertEqual(result("after", T0 + 241_500, making, "2", rows=1), (0, 0, []))
 
     def test_command_prints_a_table_for_a_capture_and_fails_on_a_folder_without_one(self):
         drive(self.root, "T1", {100: (61_234, dict(prepare_us=45_000))})
