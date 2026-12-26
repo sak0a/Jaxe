@@ -11,22 +11,27 @@ const SHADER: &str = r#"
 cbuffer Shape : register(b0) { uint count; };
 ByteAddressBuffer src : register(t0);
 RWByteAddressBuffer dst : register(u0);
+#ifndef COMPACT
 uint rgb565(uint3 v){return ((v.x & 31)<<11) | ((v.y & 63)<<5) | (v.z & 31);}
-#ifdef COMPACT
-uint3 unpack3(uint x){return uint3(x>>11,x>>5,x)&uint3(31,63,31);}
-#else
 uint3 unpack3(uint x){return uint3(x,x>>8,x>>16)&255;}
 #endif
 [numthreads(64,1,1)]
 void main(uint3 id:SV_DispatchThreadID) {
     if(id.x>=count) return;
     uint i=id.x+256;
+#ifdef COMPACT
+    uint pair=0;
+#else
     uint3 a=0,b=0;
+#endif
     [loop] for(uint j=0;j<64;j++){
 #ifdef COMPACT
         uint2 v=src.Load2(i*12);
-        a+=unpack3(v.x);
-        b+=unpack3(v.x>>16);
+        // The six high bits are at 4,10,15 and the same offsets plus 16.
+        // Exclude them from the add so no carry can escape a field, then
+        // XOR them back with each field's own carry, modulo its width.
+        const uint H=0x84108410u;
+        pair=((pair&~H)+(v.x&~H))^((pair^v.x)&H);
         uint d=v.y&255;
 #else
         uint4 v=src.Load4(i*16);
@@ -51,7 +56,10 @@ void main(uint3 id:SV_DispatchThreadID) {
         i-=d;
     }
     uint code=((ix>>1)&0x55555555u)|((ix^(ix<<1))&0xaaaaaaaau);
-    dst.Store2(id.x*8,uint2(rgb565(a)|(rgb565(b)<<16),code));
+#ifndef COMPACT
+    uint pair=rgb565(a)|(rgb565(b)<<16);
+#endif
+    dst.Store2(id.x*8,uint2(pair,code));
 }
 "#;
 
@@ -269,5 +277,20 @@ fn check_bc1_history_and_tail(compact: bool) {
         assert_eq!(&out[..8], &[0, 248, 224, 7, 170, 170, 170, 170]);
         assert_eq!(&out[8..16], &[0, 0, 0, 0, 255, 255, 255, 255]);
         assert_eq!(&out[512..], &[31, 0, 0, 248, 0, 0, 0, 0]);
+    }
+
+    // Drive every channel through wraparound with independent index links.
+    // The last output uses 63 color edges plus the leaf.
+    input[256] = [0; 4];
+    for (i, row) in input[257..].iter_mut().enumerate() {
+        *row = [0xffffff, 0x010101, 0, u32::from(i != 0)];
+    }
+    e.execute(&input, &mut out).unwrap();
+    let rgb = |x: u16| ((x & 31) << 11) | ((x & 63) << 5) | (x & 31);
+    for (i, bytes) in out.chunks_exact(8).enumerate() {
+        let n = i as u16;
+        assert_eq!(&bytes[..2], &rgb(64 - n).to_le_bytes());
+        assert_eq!(&bytes[2..4], &rgb(n).to_le_bytes());
+        assert_eq!(&bytes[4..], &[0; 4]);
     }
 }
