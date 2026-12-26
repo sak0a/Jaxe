@@ -13,7 +13,7 @@ if (-not $NoGui) {
     Add-Type -Namespace jaxeLauncher -Name Con -MemberDefinition '[DllImport("kernel32.dll")] public static extern System.IntPtr GetConsoleWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c);'
 }
 if (-not $NoGui) { [void][jaxeLauncher.Con]::ShowWindow([jaxeLauncher.Con]::GetConsoleWindow(), 0) }
-# jaxe-launcher.exe opens in place of this window when the release has it, however this script was started: shortcuts,
+# BUNT.exe opens in place of this window when the release has it, however this script was started: shortcuts,
 # jaxe Launcher.cmd and the restart after an update stay as they are. It has an event of its own to say that its page is
 # there. If it does not, because it cannot start (no WebView2, blocked, damaged), hangs or stays blank, it is ended and
 # this window opens. -Classic always opens this one, and a start with any other switch stays with this script.
@@ -52,8 +52,8 @@ function Open-NextLauncher([string]$Program, [int]$Seconds = 25) {
     }
     $opened
 }
-if ($PSBoundParameters.Count -eq 0 -and [IO.File]::Exists("$PSScriptRoot\jaxe-launcher.exe") -and
-    (Open-NextLauncher "$PSScriptRoot\jaxe-launcher.exe")) { [Environment]::Exit(0) }
+if ($PSBoundParameters.Count -eq 0 -and [IO.File]::Exists("$PSScriptRoot\BUNT.exe") -and
+    (Open-NextLauncher "$PSScriptRoot\BUNT.exe")) { [Environment]::Exit(0) }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
 $Root = $PSScriptRoot
@@ -6336,7 +6336,7 @@ function Check-Update([switch]$BeforePlay) {
 # A desktop shortcut with jaxe's icon, made once (deleting it is respected unless $force is set from Tools).
 function New-DesktopShortcut($s, [bool]$force = $false) {
     try {
-        $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'jaxe.lnk'
+        $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'BUNT.lnk'
         $starter = Join-Path $Root 'jaxe Launcher.cmd'
         $repair = !$force -and [IO.File]::Exists($lnk)
         if (!$force -and !$repair -and $s.Shortcut -eq 'Made') { return $false }
@@ -6345,7 +6345,7 @@ function New-DesktopShortcut($s, [bool]$force = $false) {
         if ($repair) {
             # Repair only a shortcut we made for this installation, even if its EXE is gone.
             if ($l.TargetPath -ne "$Root\jaxe Launcher.exe" -or $l.WorkingDirectory -ne $Root -or
-                $l.Description -ne 'jaxe launcher' -or $l.Arguments -or ![IO.File]::Exists($starter)) { return $false }
+                $l.Description -ne 'BUNT launcher' -or $l.Arguments -or ![IO.File]::Exists($starter)) { return $false }
         }
         if ([IO.File]::Exists($starter)) { $l.TargetPath = $starter; $l.Arguments = '' }
         else {
@@ -6355,7 +6355,7 @@ function New-DesktopShortcut($s, [bool]$force = $false) {
         }
         $l.WorkingDirectory = $Root
         $l.IconLocation = "$(Join-Path $Root 'jaxe.ico'),0"
-        $l.Description = 'jaxe launcher'
+        $l.Description = 'BUNT launcher'
         $l.Save()
         if ($s.Shortcut -ne 'Made') { $s.Shortcut = 'Made'; Save-Settings $s }
         return $true
@@ -9585,7 +9585,7 @@ function Show-TesterKeyDialog {
 # ---- the main window: sidebar, title bar with search, pages, the help inspector and the launch dock ----
 $uiWinXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="jaxe+" Width="1440" Height="920" MinWidth="1020" MinHeight="660" WindowStartupLocation="Manual"
+        Title="BUNT" Width="1440" Height="920" MinWidth="1020" MinHeight="660" WindowStartupLocation="Manual"
         UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Ideal"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13.5"
         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}">
@@ -9602,10 +9602,9 @@ $uiWinXaml = @'
       <DockPanel LastChildFill="True">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="26,15,0,22" Height="32">
           <Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource AccentFaintBrush}" BorderBrush="{DynamicResource AccentGradBrush}" BorderThickness="1.5">
-            <TextBlock Text="j" FontFamily="{StaticResource Display}" FontWeight="Bold" FontSize="20" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-4,0,0"/>
+            <TextBlock Text="B" FontFamily="{StaticResource Display}" FontWeight="Bold" FontSize="20" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
-          <TextBlock Text="jaxe" FontFamily="{StaticResource Display}" FontSize="22" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
-          <TextBlock Text="+" FontFamily="{StaticResource Display}" FontSize="15" FontWeight="Bold" Margin="2,2,0,0" VerticalAlignment="Top" Foreground="{DynamicResource AccentBrush}"/>
+          <TextBlock Text="BUNT" FontFamily="{StaticResource Display}" FontSize="22" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
         </StackPanel>
         <Border DockPanel.Dock="Bottom" Padding="24,12,12,14" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
           <Grid>
@@ -9760,7 +9759,7 @@ foreach ($nm in 'Frame', 'Root', 'NavHost', 'VerLabel', 'VerText', 'VersionsBtn'
     Set-Variable -Name ('ui' + $nm) -Scope Script -Value $script:uiWin.FindName($nm)
 }
 $f = $script:uiWin
-$script:uiWin.Title = "jaxe+ $Version".Trim()
+$script:uiWin.Title = "BUNT $Version".Trim()
 $uiVerText.Text = $(if ($Version) { $Version } else { 'unknown' })
 Reg-T $uiVerLabel 'ui.version' 'Version' '' 'Text' { param($v) $v.Substring(0, 1).ToUpper() + $v.Substring(1).ToLower() }
 Reg-T $uiVersionsBtn 'tool.Switch Version' 'Switch Version' '' 'ToolTip'
@@ -12068,7 +12067,7 @@ Add-Tool 'Settings' 'E72C' 'Reset All Settings' "Every launcher setting back to 
     Show-Msg (TL 'msg.resetAllDone' 'All launcher settings are back to their defaults.') | Out-Null
 }
 Add-Tool 'Settings' 'EC4A' 'Start Benchmark Preset' "Start the game once with the fixed benchmark settings (Series X, 1080p, FSR native, 60 fps, no frame generation, low detail extras, no mod menus), to compare builds and PCs. Your own settings stay as they are. Shortcut: jaxe.ps1 -NoGui -Benchmark." { Start-Benchmark $s $hw | Out-Null }
-Add-Tool 'Settings' 'E71B' 'Create Desktop Shortcut' "Creates or restores the jaxe launcher shortcut (jaxe.lnk) on your desktop with its icon." { if (New-DesktopShortcut $s $true) { Show-Toast 'Desktop shortcut (jaxe.lnk) created.' 'E73E' } else { Show-Msg 'Could not create the desktop shortcut.' 'OK' 'Warning' | Out-Null } }
+Add-Tool 'Settings' 'E71B' 'Create Desktop Shortcut' "Creates or restores the BUNT launcher shortcut (BUNT.lnk) on your desktop with its icon." { if (New-DesktopShortcut $s $true) { Show-Toast 'Desktop shortcut (BUNT.lnk) created.' 'E73E' } else { Show-Msg 'Could not create the desktop shortcut.' 'OK' 'Warning' | Out-Null } }
 Add-Tool 'Settings' 'E8C8' 'Copy Launch Info' "Copies your detected GPU/VRAM, active profile, resolution, upscaler, and JAXE_* switches to the clipboard for troubleshooting." {
     Read-Form
     try {
@@ -12883,14 +12882,14 @@ function Set-GameRunningLook([bool]$on) {
         $uiPlayGlyph.Visibility = 'Collapsed'; $uiPlayKey.Visibility = 'Collapsed'
         $uiPlayText.Text = (TL 'ui.runChip' 'RUNNING').ToUpper()
         $uiPlayBtn.ToolTip = TL 'ui.runTip' 'The game is running. Press (or F5) to end it and start it again.'
-        $script:uiWin.Title = ("jaxe+ $Version".Trim() + ' - ' + (TL 'ui.runTitle' 'Game running'))
+        $script:uiWin.Title = ("BUNT $Version".Trim() + ' - ' + (TL 'ui.runTitle' 'Game running'))
     } else {
         Reset-RegText $uiDockEyebrow; Res $uiDockEyebrow 'Foreground' 'FaintBrush'
         $uiPlayBtn.Style = Sty 'PlayBtn'
         $uiPlayGlyph.Visibility = 'Visible'; $uiPlayKey.Visibility = 'Visible'
         Reset-RegText $uiPlayText
         $uiPlayBtn.ToolTip = $null
-        $script:uiWin.Title = "jaxe+ $Version".Trim()
+        $script:uiWin.Title = "BUNT $Version".Trim()
     }
 }
 # Each game start leaves run-<time>.log, run-<time>.log.err, settings-<time>.txt and launcher\launcher-<time>.jaxe.ini,
@@ -13354,7 +13353,7 @@ function Sync-DiscordPresence {
     $sig = '{0}|{1}|{2}|{3}|{4}|{5}|{6}|{7}' -f $id, $stateLabel, $sinceUnix, $profile, $name, $details, $art, $Version
     if ($sig -eq $script:discordSig) { return }
     $act = [ordered]@{ details = $details; state = $state }
-    if ($art) { $act['assets'] = [ordered]@{ large_image = $art; large_text = "jaxe+ $Version" } }
+    if ($art) { $act['assets'] = [ordered]@{ large_image = $art; large_text = "BUNT $Version" } }
     if ($sinceUnix -gt 0) { $act['timestamps'] = [ordered]@{ start = $sinceUnix } }
     $script:discordSig = $sig
     [jaxeLauncher.DiscordPresence]::Start($id, ($act | ConvertTo-Json -Compress -Depth 5))

@@ -107,7 +107,7 @@ impl Install {
 
     /// The program with only the variables it is told.
     fn program(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_jaxe-launcher"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_BUNT"));
         command.env_clear();
         for name in ["PATH", "TMPDIR", "TEMP", "TMP", "SystemRoot", "SystemDrive"] {
             if let Some(value) = std::env::var_os(name) {

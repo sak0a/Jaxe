@@ -1,4 +1,4 @@
-//! `New-DesktopShortcut`: `jaxe.lnk` on the desktop, with jaxe's icon.
+//! `New-DesktopShortcut`: `BUNT.lnk` on the desktop, with jaxe's icon.
 
 #[cfg(windows)]
 use std::path::Path;
@@ -135,7 +135,7 @@ fn file() -> windows::core::Result<PathBuf> {
         let desktop = SHGetKnownFolderPath(&FOLDERID_Desktop, KF_FLAG_DEFAULT, None)?;
         let path = PathBuf::from(desktop.to_hstring().to_os_string());
         CoTaskMemFree(Some(desktop.0.cast()));
-        Ok(path.join("jaxe.lnk"))
+        Ok(path.join("BUNT.lnk"))
     }
 }
 
@@ -151,7 +151,7 @@ fn save(link: &Link, file: &Path) -> windows::core::Result<()> {
         shell.SetArguments(&HSTRING::from(&link.arguments))?;
         shell.SetWorkingDirectory(&HSTRING::from(link.folder.as_path()))?;
         shell.SetIconLocation(&HSTRING::from(link.icon.as_path()), 0)?;
-        shell.SetDescription(&HSTRING::from("jaxe launcher"))?;
+        shell.SetDescription(&HSTRING::from("BUNT launcher"))?;
         let saver: IPersistFile = shell.cast()?;
         saver.Save(&HSTRING::from(file), true)
     }
@@ -185,7 +185,7 @@ fn matches_link(file: &Path, root: &Path, starter: &str) -> windows::core::Resul
         Ok(
             value(&target).eq_ignore_ascii_case(&expected.to_string_lossy())
                 && value(&folder).eq_ignore_ascii_case(&root.to_string_lossy())
-                && value(&description).eq_ignore_ascii_case("jaxe launcher")
+                && value(&description).eq_ignore_ascii_case("BUNT launcher")
                 && arguments[0] == 0,
         )
     }
@@ -255,7 +255,7 @@ mod tests {
     #[test]
     fn only_a_stock_shortcut_of_this_install_is_repaired_even_after_made() {
         let t = testing::ctx("shortcut-read");
-        let file = t.file("made/x.txt", "").with_file_name("jaxe.lnk");
+        let file = t.file("made/x.txt", "").with_file_name("BUNT.lnk");
         t.file("jaxe/jaxe Launcher.cmd", "");
         let new = link(&t.ctx.install);
         let once = |due| with_com(|| make_at(&new, &file, due)).unwrap();

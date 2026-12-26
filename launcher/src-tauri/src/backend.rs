@@ -155,7 +155,7 @@ impl<R: Runtime> Window for Main<R> {
             dialog = dialog.parent(&window);
         }
         dialog
-            .title("jaxe")
+            .title("BUNT")
             .kind(MessageDialogKind::Warning)
             .buttons(MessageDialogButtons::OkCancelCustom(yes, no))
             .blocking_show()

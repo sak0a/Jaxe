@@ -240,7 +240,7 @@ mod system {
             Kind::Error => MessageLevel::Error,
         };
         let answer = MessageDialog::new()
-            .set_title("jaxe")
+            .set_title("BUNT")
             .set_description(lines.join("\n\n"))
             .set_level(level)
             .set_buttons(buttons)

@@ -917,7 +917,7 @@ tool.Update DirectX|DirectX'i G\u00fcncelle
 tool.Update Kerosene|Kerosene'i G\u00fcncelle
 tool.Update Multiplayer|\u00c7ok Oyunculuyu G\u00fcncelle
 tool.Update VISE|VISE'\u0131 G\u00fcncelle
-tooldesc.Create Desktop Shortcut|Simgesiyle birlikte masa\u00fcst\u00fcnde jaxe ba\u015flat\u0131c\u0131 k\u0131sayolunu (jaxe.lnk) olu\u015fturur veya onar\u0131r.
+tooldesc.Create Desktop Shortcut|Simgesiyle birlikte masa\u00fcst\u00fcnde BUNT ba\u015flat\u0131c\u0131 k\u0131sayolunu (BUNT.lnk) olu\u015fturur veya onar\u0131r.
 tooldesc.Get AMD-NR Launcher|Yerel NR model \u00e7\u0131karma, Play Anywhere ve Masa\u00fcst\u00fc NR i\u00e7in iste\u011fe ba\u011fl\u0131 resmi AMD-NR Launcher'\u0131 (76 MB) amdnr\\ klas\u00f6r\u00fcne indirir.
 tooldesc.Get AMD-NR Mochi|RDNA 2, 3 ve 4 i\u00e7in Mochi Direct D3D12 ACO n\u00f6ral i\u015fleme \u00e7al\u0131\u015fma zaman\u0131n\u0131 (121 MB) amdnr\\ klas\u00f6r\u00fcne indirir ve kurar.
 tooldesc.Get AMD-NR Suite|6x XeFG Kare \u00dcretimi, Ray Regeneration, N\u00f6ral \u0130\u015fleme ve FSR 4 Fast i\u00e7in AMD-NR Paketini (430 MB, 3zwr1/AMD-NR---OptiScaler) amdnr\\ klas\u00f6r\u00fcne indirir ve kurar.

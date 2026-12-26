@@ -317,7 +317,7 @@ fn find(ctx: &Ctx, kept: &mut Vec<(u32, Run)>, lent: bool) -> Option<Followed> {
 }
 
 fn window_title(ctx: &Ctx, running: bool) -> String {
-    let title = format!("jaxe+ {}", ctx.install.version());
+    let title = format!("BUNT {}", ctx.install.version());
     match running {
         true => format!("{} - {}", title.trim(), text!("ui.runTitle").english()),
         false => title.trim().to_owned(),
@@ -485,7 +485,7 @@ mod tests {
         let seen = place.seen.take();
         assert_eq!(seen[0], "show false");
         assert!(
-            seen[1].starts_with("jaxe+") && seen[1].contains(" - "),
+            seen[1].starts_with("BUNT") && seen[1].contains(" - "),
             "{seen:?}"
         );
         assert!(

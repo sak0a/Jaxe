@@ -96,7 +96,7 @@ def draft(root, version, commit):
     assets = sorted(folder.iterdir())
     url = gh("create", tag, "--draft", "--target", commit, "--title", f"BUNT Windows {version}",
              "--notes", f"Download jaxe-{tag}.zip and extract it into a fresh folder. "
-             "Run jaxe Launcher.cmd. Use Jaxe-Classic-Launcher.cmd for the classic window. "
+             "Run BUNT.exe. Use BUNT Classic.cmd for the classic window. "
              f"Built from {commit}. Review distribution rights, checksums and scans before publication.",
              *map(str, assets))
     release = json.loads(gh("view", tag, "--json", "tagName,isDraft,targetCommitish,assets"))

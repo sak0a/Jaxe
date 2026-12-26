@@ -46,7 +46,6 @@
   width: 32px;
   height: 32px;
   place-items: center;
-  padding-bottom: var(--s4);
   border: 1.5px solid transparent;
   border-radius: calc(var(--r2) * 9 / 8);
   background:
@@ -63,15 +62,6 @@
   margin-left: var(--s12);
   font-size: 22px;
   font-weight: 600;
-}
-
-.logo-plus {
-  align-self: flex-start;
-  margin-left: 2px;
-  color: var(--accent);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 22px;
 }
 
 .nav {

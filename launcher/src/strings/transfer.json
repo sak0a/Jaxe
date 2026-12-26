@@ -2,7 +2,7 @@
   "transfer.saved": "Settings saved to {0}.",
   "transfer.nothing": "No jaxe settings found in that file.",
   "transfer.loaded": "{0} settings loaded.",
-  "transfer.shortcutMade": "Desktop shortcut (jaxe.lnk) created.",
+  "transfer.shortcutMade": "Desktop shortcut (BUNT.lnk) created.",
   "transfer.shortcutFailed": "Could not create the desktop shortcut.",
   "transfer.done": "{0} - {1}",
   "transfer.engine": "{0}",

@@ -947,7 +947,7 @@
   "tooldesc.Check Updates": "Daha yeni bir sürüm arar. Ayarların, kayıtların, shader önbelleğin ve günlüklerin korunur.",
   "tooldesc.Compile Shaders": "Takılmaları azaltmak için bilinen shader’ları önceden hazırlar. Oyun açılışta önbelleği yükler ve oynarken yeni shader’lar derleyebilir.",
   "tooldesc.Copy Launch Info": "Algılanan GPU/VRAM, etkin profil, çözünürlük, ölçekleyici ve JAXE_* anahtarlarını sorun giderme için panoya kopyalar.",
-  "tooldesc.Create Desktop Shortcut": "Simgesiyle birlikte masaüstünde jaxe başlatıcı kısayolunu (jaxe.lnk) oluşturur veya onarır.",
+  "tooldesc.Create Desktop Shortcut": "Simgesiyle birlikte masaüstünde BUNT başlatıcı kısayolunu (BUNT.lnk) oluşturur veya onarır.",
   "tooldesc.Delete Mod": "Bir DLL veya ASI dosyasını Geri Dönüşüm Kutusu’na taşı. Topluluk modlarını Modlar sayfasından sil.",
   "tooldesc.Export Bindings": "Fare ve klavye ayarlarının taşınabilir bir kopyasını kaydedin.",
   "tooldesc.Export Settings": "Tüm başlatıcı ayarlarını bir dosyaya kaydeder (saklamak, başka bir bilgisayara taşımak veya paylaşmak için). Oyun klasörü dahil değildir; shader önbelleği klasörü de.",

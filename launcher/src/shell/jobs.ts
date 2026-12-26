@@ -16,7 +16,7 @@ export function showQuestion(question: Question, signal?: AbortSignal): Promise<
   if (kind === "listing") return showListing(question, signal);
   const text = lines.flatMap((line) => say(line).split("\n")).filter((line) => line.trim());
   return openDialog({
-    title: "jaxe",
+    title: "BUNT",
     width: 560,
     signal,
     body: h("div", { class: `question ${kind}` }, h("span", { class: "question-icon" }, icon(glyphs[kind], 22)), h("div", {}, ...text.map((line) => h("p", {}, line)))),
@@ -25,7 +25,7 @@ export function showQuestion(question: Question, signal?: AbortSignal): Promise<
 }
 
 function showListing({ lines: [title, ...lines], buttons }: Question, signal?: AbortSignal): Promise<number> {
-  const name = title ? say(title) : "jaxe";
+  const name = title ? say(title) : "BUNT";
   const text = h("textarea", { class: "listing", attrs: { readonly: true, wrap: "off", spellcheck: "false", "aria-label": name } });
   text.value = lines.map(say).join("\n");
   return openDialog({

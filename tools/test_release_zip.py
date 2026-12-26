@@ -8,11 +8,11 @@ from zipfile import ZipFile, ZipInfo
 from check_release_zip import QUICKSAVE_FILES, check_release
 
 
-SCRIPT = rb'if (Open-NextLauncher "$PSScriptRoot\jaxe-launcher.exe") { exit }'
+SCRIPT = rb'if (Open-NextLauncher "$PSScriptRoot\BUNT.exe") { exit }'
 STARTERS = {
     "jaxe Launcher.cmd": b'powershell -File "%~dp0jaxe.ps1"',
-    "Jaxe-Classic-Launcher.cmd": b'powershell -File "%~dp0jaxe.ps1" -Classic',
-    "jaxe-launcher.exe": b"MZfixture",
+    "BUNT Classic.cmd": b'powershell -File "%~dp0jaxe.ps1" -Classic',
+    "BUNT.exe": b"MZfixture",
 }
 
 
@@ -113,23 +113,27 @@ class ReleaseZip(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "jaxe Launcher.exe"):
                 self.check_layout(starters=("jaxe Launcher.cmd", starter))
 
+    def test_previous_launcher_is_rejected_alongside_bunt(self):
+        with self.assertRaisesRegex(ValueError, "jaxe-launcher.exe"):
+            self.check_layout(starters=(*STARTERS, "jaxe-launcher.exe"))
+
     def test_missing_tauri_or_classic_launcher_is_rejected(self):
-        for missing in ("jaxe-launcher.exe", "Jaxe-Classic-Launcher.cmd"):
+        for missing in ("BUNT.exe", "BUNT Classic.cmd"):
             with self.subTest(missing=missing), self.assertRaisesRegex(ValueError, missing):
                 self.check_layout(starters=[name for name in STARTERS if name != missing])
 
     def test_unusable_launcher_is_rejected(self):
         for data in (b"", b"not a program"):
-            with self.subTest(data=data), self.assertRaisesRegex(ValueError, "jaxe-launcher.exe"):
-                self.check_layout(files={"jaxe-launcher.exe": data})
+            with self.subTest(data=data), self.assertRaisesRegex(ValueError, "BUNT.exe"):
+                self.check_layout(files={"BUNT.exe": data})
 
     def test_starters_must_route_to_the_right_window(self):
         with self.assertRaisesRegex(ValueError, "handover"):
             self.check_layout(launcher=b"param()")
         with self.assertRaisesRegex(ValueError, "Classic"):
-            self.check_layout(files={"Jaxe-Classic-Launcher.cmd": STARTERS["jaxe Launcher.cmd"]})
+            self.check_layout(files={"BUNT Classic.cmd": STARTERS["jaxe Launcher.cmd"]})
         with self.assertRaisesRegex(ValueError, "jaxe Launcher.cmd"):
-            self.check_layout(files={"jaxe Launcher.cmd": STARTERS["Jaxe-Classic-Launcher.cmd"]})
+            self.check_layout(files={"jaxe Launcher.cmd": STARTERS["BUNT Classic.cmd"]})
 
     def test_flat_engine_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "bin/jaxe.exe"):

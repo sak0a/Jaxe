@@ -67,11 +67,15 @@ impl Server {
     /// Whether a launcher made it, this one or another. Other programs can have such an argument too.
     fn is_ours(&self) -> bool {
         let program = self.command.rsplit(['\\', '/']).next().unwrap_or_default();
-        let is_jaxe = || program.to_lowercase().contains(NAME);
+        let launcher = || {
+            program.eq_ignore_ascii_case("BUNT.exe")
+                || program.eq_ignore_ascii_case("BUNT")
+                || program.to_lowercase().contains(NAME)
+        };
         let mut args = self.args.iter();
         args.next()
             .is_some_and(|arg| arg.eq_ignore_ascii_case(SWITCH))
-            && (args.next().is_some_and(|arg| Level::parse(arg).is_some()) || is_jaxe())
+            && (args.next().is_some_and(|arg| Level::parse(arg).is_some()) || launcher())
     }
 
     fn level(&self) -> Option<Level> {

@@ -40,6 +40,8 @@ def check_release(path, *, tag=None):
                 raise ValueError(f"invalid archive path {name!r}")
         if any(Path(name).name.rstrip(" .").casefold() == "jaxe launcher.exe" for name in names):
             raise ValueError("remove the retired jaxe Launcher.exe from the Windows package")
+        if any(Path(name).name.rstrip(" .").casefold() == "jaxe-launcher.exe" for name in names):
+            raise ValueError("remove the old jaxe-launcher.exe from the BUNT package")
         guides = {"readme.md", "amd-lighting.md", "memorymanagement.md", "rx6000.md"}
         for name in names:
             if name.casefold() in guides:
@@ -55,7 +57,7 @@ def check_release(path, *, tag=None):
         # checks decompression and CRCs, including files outside bin/.
         archive.extractall(temp)
         root = Path(temp)
-        for required in ("jaxe Launcher.cmd", "jaxe-launcher.exe", "Jaxe-Classic-Launcher.cmd",
+        for required in ("jaxe Launcher.cmd", "BUNT.exe", "BUNT Classic.cmd",
                          "jaxe.ps1", "bin/jaxe.exe",
                          "bin/D3D12/D3D12Core.dll"):
             if required not in names or not (root / required).is_file():
@@ -65,12 +67,12 @@ def check_release(path, *, tag=None):
             raise ValueError("remove the Spotify Radio download from the packaged launcher")
         if b"$PSScriptRoot\\launcher\\" in launcher:
             raise ValueError("package the standalone jaxe.ps1 from tools/Export-Launcher.ps1")
-        with (root / "jaxe-launcher.exe").open("rb") as program:
+        with (root / "BUNT.exe").open("rb") as program:
             if program.read(2) != b"MZ":
-                raise ValueError("jaxe-launcher.exe is empty or missing its Windows executable header")
-        if rb'Open-NextLauncher "$PSScriptRoot\jaxe-launcher.exe"' not in launcher:
+                raise ValueError("BUNT.exe is empty or missing its Windows executable header")
+        if rb'Open-NextLauncher "$PSScriptRoot\BUNT.exe"' not in launcher:
             raise ValueError("missing Tauri handover in jaxe.ps1")
-        for name, classic in (("jaxe Launcher.cmd", False), ("Jaxe-Classic-Launcher.cmd", True)):
+        for name, classic in (("jaxe Launcher.cmd", False), ("BUNT Classic.cmd", True)):
             cmd = (root / name).read_bytes().lower()
             if b"%~dp0jaxe.ps1" not in cmd or (b"-classic" in cmd) != classic:
                 raise ValueError(f"wrong launcher route in {name}")

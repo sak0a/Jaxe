@@ -76,7 +76,7 @@ export function sidebar(app: App) {
   const element = h(
     "aside",
     { class: "sidebar" },
-    h("div", { class: "logo", attrs: { "data-tauri-drag-region": "deep" } }, h("span", { class: "logo-box" }, "j"), h("span", { class: "logo-name" }, "jaxe"), h("span", { class: "logo-plus" }, "+")),
+    h("div", { class: "logo", attrs: { "data-tauri-drag-region": "deep" } }, h("span", { class: "logo-box" }, "B"), h("span", { class: "logo-name" }, "BUNT")),
     nav,
     h(
       "footer",

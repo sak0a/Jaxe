@@ -224,19 +224,19 @@ The open [checks on Windows](#checks-on-windows) still apply. Keep the classic w
 
 ## Moving over
 
-In BUNT, [the Windows build](../README.md#bunt-windows-build) packages `jaxe-launcher.exe` beside the exported script and both CMD starters. The package check requires all four files. Both launchers use the BUNT release feed. The same repository supplies the version list, shader packs, multiplayer files and optional RX 6000 engine. BUNT ships without a built-in report relay.
+In BUNT, [the Windows build](../README.md#bunt-windows-build) packages `BUNT.exe` beside the exported script and both CMD starters. The package check requires all four files. Both launchers use the BUNT release feed. The same repository supplies the version list, shader packs, multiplayer files and optional RX 6000 engine. BUNT ships without a built-in report relay.
 
 - **Nothing is converted.** Settings, saved setups, keys, controller, saves, mods, add-ons, caches and the window's place
   stay in the files `jaxe.ps1` uses, and both launchers read them alike. For `jaxe.ini` this was compared with files made
   from the defaults and choices of the 200 versions of `jaxe.ps1` up to 25 December 2026, those that are gone included;
   `tests/parity.rs` keeps the ones that are gone.
-- **The packaged starter is `jaxe Launcher.cmd`.** It opens `jaxe.ps1`. The desktop shortcut targets the CMD, or
+- **Start `BUNT.exe` directly** or use `jaxe Launcher.cmd` for fallback through `jaxe.ps1`. The new `BUNT.lnk` targets the CMD, or
   PowerShell with the script in a source checkout. Both launchers can repair their own old EXE shortcut. Only
   *Create Desktop Shortcut* replaces a customized one. PowerShell restarts through the CMD after an update. This
   launcher restarts itself and waits for the new window. Starts with parameters such as `-NoGui` still work in the script.
 - **Without WebView2**, or when the program is blocked, damaged, hangs or never shows its page, the script ends it and
   opens its own window as before.
-- **Back**: `Jaxe-Classic-Launcher.cmd` or `jaxe.ps1 -Classic` opens the PowerShell window, and *Switch Version* goes to
+- **Back**: `BUNT Classic.cmd` or `jaxe.ps1 -Classic` opens the PowerShell window, and *Switch Version* goes to
   a release before the switch.
 
 ## Checks on Windows
@@ -294,7 +294,7 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - [ ] Set the engine to *RX 6000 build* and play. A DualSense: the notes list `JAXE_SDL_PATH`.
 - [x] `-NoGui -PreviewLaunch` in a command prompt, Windows PowerShell and PowerShell 7: output, waiting and exit codes.
       `-NoGui -Benchmark` and `-NoGui -PortableSave Export` once each.
-- [ ] `start "" /wait jaxe-launcher.exe -NoGui` with the game, `-Tune 60`, and a start from a shortcut.
+- [ ] `start "" /wait BUNT.exe -NoGui` with the game, `-Tune 60`, and a start from a shortcut.
 - [ ] During Auto Tune, bring the window forward and cancel a step. Check that the job stops.
 - [ ] Tune at 60 fps from Play: the game closes after each step; check the report, the saved settings and *Undo*. Close
       the launcher during a step. Run the benchmark, and cancel one.

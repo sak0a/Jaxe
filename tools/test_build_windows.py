@@ -20,7 +20,7 @@ class WindowsPackage(unittest.TestCase):
         self.root = Path(work.name)
         self.cache = self.root / "target/package-cache"
         self.engine = self.root / "target/release"
-        self.ui = self.root / "launcher/src-tauri/target/release/jaxe-launcher.exe"
+        self.ui = self.root / "launcher/src-tauri/target/release/BUNT.exe"
         self.shader = "1234567890abcdef.compute.dxil"
         self.variant = "polaris/1234567890abcdef/" + self.shader
         self.runtime = self.root / build.BASE_NAME
@@ -37,12 +37,12 @@ class WindowsPackage(unittest.TestCase):
                      self.root / "target/shader-replace" / self.variant):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"MZnew")
-        for name in ("jaxe Launcher.cmd", "Jaxe-Classic-Launcher.cmd"):
+        for name in ("jaxe Launcher.cmd", "BUNT Classic.cmd"):
             (self.root / "release" / name).write_bytes((build.ROOT / "release" / name).read_bytes())
 
     @staticmethod
     def export(args, **kwargs):
-        Path(args[-1]).write_bytes(rb'Open-NextLauncher "$PSScriptRoot\jaxe-launcher.exe"')
+        Path(args[-1]).write_bytes(rb'Open-NextLauncher "$PSScriptRoot\BUNT.exe"')
 
     def package(self, version=None):
         with patch.object(build.subprocess, "run", self.export):
@@ -59,7 +59,7 @@ class WindowsPackage(unittest.TestCase):
         # Cargo receives the resolved path, including any expanded Windows short names.
         target = self.root.resolve() / "build output"
         self.assertEqual(engine, target / triple / "release")
-        self.assertEqual(ui, target / "launcher" / triple / "release/jaxe-launcher.exe")
+        self.assertEqual(ui, target / "launcher" / triple / "release/BUNT.exe")
         self.assertEqual(run.call_args_list[2].kwargs["env"]["CARGO_TARGET_DIR"], str(target))
         self.assertEqual(run.call_args_list[3].kwargs["env"]["CARGO_TARGET_DIR"], str(target / "launcher"))
 
@@ -68,7 +68,7 @@ class WindowsPackage(unittest.TestCase):
         (self.engine / "jaxe.ini").write_bytes(b"omit")
         archive = self.package()
         with ZipFile(archive) as z:
-            self.assertEqual(z.read("jaxe-launcher.exe"), self.ui.read_bytes())
+            self.assertEqual(z.read("BUNT.exe"), self.ui.read_bytes())
             self.assertEqual(z.read("bin/jaxe.exe"), b"MZnew")
             self.assertEqual(z.read("bin/bindings.ini"), b"MZnew")
             self.assertEqual(z.read("bin/D3D12/D3D12Core.dll"), b"old")
@@ -86,7 +86,7 @@ class WindowsPackage(unittest.TestCase):
             self.assertEqual(z.read("version.txt"), b"2026.12.26.1")
         original = path.read_bytes()
         self.ui.write_bytes(b"broken")
-        with self.assertRaisesRegex(ValueError, "jaxe-launcher.exe"):
+        with self.assertRaisesRegex(ValueError, "BUNT.exe"):
             self.package("2026.12.26.1")
         self.assertEqual(path.read_bytes(), original)
 

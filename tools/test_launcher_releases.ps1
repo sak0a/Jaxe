@@ -195,7 +195,7 @@ try {
         Write-Fixture "$Root\$name" 'player'
         Write-Fixture "$source\$name" 'default'
     }
-    foreach ($name in 'bin\jaxe.exe','jaxe.ps1','jaxe Launcher.cmd','jaxe.ico','version.txt') {
+    foreach ($name in 'bin\jaxe.exe','BUNT.exe','jaxe.ps1','jaxe Launcher.cmd','jaxe.ico','version.txt') {
         Write-Fixture "$Root\$name" 'current'
         Write-Fixture "$source\$name" 'older'
     }
@@ -209,6 +209,7 @@ try {
     $script:disconnected = $true
     try { Install-Update $old } finally { $script:disconnected = $false }
     if ($message -notlike '*download*Connection closed*' -or $restarts) { throw "Download stage missing. $message" }
+    Assert-Text 'BUNT.exe' 'current'
     Assert-Text 'bin\jaxe.exe' 'current'
     Install-Update $old
     if ($message -notlike '*SHA-256*' -or $restarts) { throw 'Invalid checksum accepted' }
@@ -248,18 +249,20 @@ try {
     $handle = [IO.File]::OpenRead("$Root\version.txt")
     try { Install-Update $old } finally { $handle.Dispose() }
     if ($message -notlike '*previous version was restored*' -or $restarts) { throw "Recovery failed. $message" }
-    foreach ($name in 'version.txt','bin\jaxe.exe','jaxe.ps1','jaxe Launcher.cmd') { Assert-Text $name 'current' }
+    foreach ($name in 'version.txt','bin\jaxe.exe','BUNT.exe','jaxe.ps1','jaxe Launcher.cmd') { Assert-Text $name 'current' }
     Assert-Text 'bin\shader-replace\only-new' 'new shader'
     if (Test-Path "$Root\bin\shader-replace\only-old") { throw 'Mixed shaders after failure' }
     $script:failRestart = $true
     try { Install-Update $old } finally { $script:failRestart = $false }
     if ($message -notlike '*previous version was restored*launcher restart*' -or $restarts) { throw "Restart recovery failed. $message" }
     Assert-Text 'version.txt' 'current'
+    Assert-Text 'BUNT.exe' 'current'
     Assert-Text 'bin\jaxe.exe' 'current'
     Assert-Text 'bin\shader-replace\only-new' 'new shader'
     $script:exitEarly = $true
     try { Install-Update $old } finally { $script:exitEarly = $false }
     if ($message -notlike '*previous version was restored*exited during startup*') { throw "Early exit recovery failed. $message" }
+    Assert-Text 'BUNT.exe' 'current'
     Assert-Text 'bin\jaxe.exe' 'current'
     Assert-Text 'bin\shader-replace\only-new' 'new shader'
     $original = $asset.browser_download_url
@@ -274,6 +277,7 @@ try {
     Install-Update $old
     if ($restarts -ne 1) { throw "Expected one restart. $message" }
     Assert-Text 'version.txt' '2026.12.06.13'
+    Assert-Text 'BUNT.exe' 'older'
     Assert-Text 'bin\jaxe.exe' 'older'
     Assert-Text 'jaxe.ps1' 'older'
     Assert-Text 'bin\shader-replace\only-old' 'old shader'

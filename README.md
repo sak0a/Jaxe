@@ -48,7 +48,7 @@ Jaxe detects your hardware and recommends a starting profile. Tune the picture f
 Jaxe includes the launcher and engine. **You’ll need your own copy of a compatible game.**
 
 1. Download the main Windows ZIP named `jaxe-v*.zip` from [BUNT releases](https://github.com/sak0a/BUNT/releases) or [build it locally](#bunt-windows-build). Until the first stable release, use a local build with the pinned runtime files. Skip the shader ZIP and the source archives.
-2. Extract the entire ZIP into a new, writable folder. Keep `bin\` beside `jaxe.ps1` and run **`jaxe Launcher.cmd`**.
+2. Extract the entire ZIP into a new, writable folder. Keep `bin\` beside `jaxe.ps1` and run **`BUNT.exe`**.
 3. Use **Choose game folder** to select the folder with `MicrosoftGame.Config` and the game’s `.exe`.
 4. Start with the profile marked **Your card**. Check **Launch with** at the bottom, then press **Play**.
 
@@ -56,7 +56,7 @@ To check your download, open **Virus scan** in the release notes and compare the
 in the VirusTotal report with `Get-FileHash .\jaxe-v*.zip` in PowerShell. Use the row for
 the ZIP you downloaded. The dated image summarizes that scan. The live results can change.
 
-If an older update or desktop shortcut still opens `jaxe Launcher.exe`, start `jaxe Launcher.cmd` from a fresh release folder. Keep blocked files quarantined. For a BUNT launcher report, include the version, exact detection name and affected filename without personal paths. If Windows blocked an optional mod, include its name and version too.
+If an older update or desktop shortcut still opens `jaxe Launcher.exe`, start `BUNT.exe` from a fresh release folder. Keep blocked files quarantined. For a BUNT launcher report, include the version, exact detection name and affected filename without personal paths. If Windows blocked an optional mod, include its name and version too.
 
 Allow extra time on first launch and after driver updates. [Compiling shaders in advance](#shaders) is optional.
 
@@ -452,7 +452,7 @@ If you edit `Extra=` in `jaxe.ini` while the launcher is open, the next save or 
 ## Troubleshooting
 
 **Check the installation** if the game or Compile Shaders exits immediately. Keep
-`jaxe Launcher.cmd` and `jaxe.ps1` beside the `bin` directory. Extract the full ZIP to
+`BUNT.exe`, `jaxe Launcher.cmd` and `jaxe.ps1` beside the `bin` directory. Extract the full ZIP to
 a new folder so `bin/jaxe.exe`, `bin/D3D12` and `bin/shader-replace` come from the same
 release. A source build produces `target/release/jaxe.exe`. A script looking for
 `victory.exe` targets a different executable. If you have set `JAXE_SHADER_REPLACE`,
@@ -557,7 +557,9 @@ From the repository root, run one command in PowerShell.
 .\build.cmd
 ```
 
-Extract `target\package\BUNT-Windows.zip` into a fresh folder and run **`jaxe Launcher.cmd`**. It starts the Tauri launcher through the exported `jaxe.ps1`. If Tauri cannot start or its page never becomes ready, PowerShell opens the classic window. Use **`Jaxe-Classic-Launcher.cmd`** to open that window directly.
+Extract `target\package\BUNT-Windows.zip` into a fresh folder and run **`BUNT.exe`**. Use **`BUNT Classic.cmd`** to open the PowerShell window directly.
+
+**Tools → Create Desktop Shortcut** creates `BUNT.lnk`. It starts the launcher through `jaxe Launcher.cmd` so PowerShell can open the classic window if Tauri fails to start. Existing updaters also use this CMD. Keep `bin/jaxe.exe` under its original name for mod and graphics profile compatibility. Older `jaxe.lnk` shortcuts stay untouched.
 
 [The build script](tools/build_windows.py) installs the locked frontend dependencies, checks the generated launcher data, builds the engine, shaders and Tauri app from this checkout, then exports the PowerShell script. It checks the ZIP by extracting it before replacing the previous output and writes a `.sha256` file beside it.
 
@@ -597,7 +599,7 @@ For a tagged build, supply the numeric version. The script writes the version in
 python -B tools/check_release_zip.py target/package/jaxe-v2026.12.26.1.zip --tag v2026.12.26.1
 ```
 
-Keep `jaxe-launcher.exe` beside `jaxe.ps1` and both CMD starters. Omit the retired `jaxe Launcher.exe` ([upstream issue 536](https://github.com/JaxeMaster/Jaxe/issues/536)).
+Keep `BUNT.exe` beside `jaxe.ps1` and both CMD starters. Omit the retired `jaxe Launcher.exe` ([upstream issue 536](https://github.com/JaxeMaster/Jaxe/issues/536)).
 Use the same check for NVIDIA 4 GB prereleases with `--tag nvidia-v<version>`.
 The check compares the tag, ZIP name and extracted `version.txt`, then verifies the
 launcher, engine, D3D12 runtime and shader layout. Run it on Linux too to catch

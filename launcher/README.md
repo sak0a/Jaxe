@@ -1,10 +1,10 @@
-# jaxe launcher (Tauri)
+# BUNT launcher (Tauri)
 
-The next jaxe launcher: a Rust backend and a TypeScript window in Microsoft Edge WebView2. It is meant to replace the
+BUNT uses a Rust backend and a TypeScript window in Microsoft Edge WebView2. It is meant to replace the
 PowerShell launcher, `release/jaxe.ps1`. Until then both can be used on the same install and the same `jaxe.ini`, and
 `jaxe.ps1` stays the reference for what a setting does.
 
-**BUNT for Windows** includes this launcher in the [standard ZIP](../README.md#bunt-windows-build). Run `.\build.cmd` from the repository root to build both programs and package them. In the extracted folder, `jaxe Launcher.cmd` opens Tauri and `Jaxe-Classic-Launcher.cmd` opens the PowerShell window.
+**BUNT for Windows** includes this launcher in the [standard ZIP](../README.md#bunt-windows-build). Run `.\build.cmd` from the repository root to build both programs and package them. In the extracted folder, `BUNT.exe` opens Tauri and `BUNT Classic.cmd` opens the PowerShell window.
 
 The separate commands below are for development. [PORTING.md](PORTING.md) lists the differences between launchers and [open Windows checks](PORTING.md#checks-on-windows). Use a test install for those checks.
 
@@ -15,7 +15,7 @@ You need [Rust](https://rustup.rs), Node.js 24 or newer and pnpm. In this folder
 ```sh
 pnpm install
 pnpm tauri dev                 # the app, reloading as you edit
-pnpm tauri build --no-bundle   # src-tauri/target/release/jaxe-launcher
+pnpm tauri build --no-bundle   # src-tauri/target/release/BUNT.exe
 pnpm dev                       # the window alone, in a browser at http://127.0.0.1:1420
 ```
 
@@ -28,17 +28,17 @@ does not keep a command prompt waiting, so a script that needs its end or its ex
 starts it like this:
 
 ```bat
-start "" /wait jaxe-launcher.exe -NoGui
+start "" /wait BUNT.exe -NoGui
 echo %ERRORLEVEL%
 ```
 
 ```powershell
-$p = Start-Process .\jaxe-launcher.exe -ArgumentList '-NoGui' -PassThru; $null = $p.Handle; $p.WaitForExit(); $p.ExitCode
+$p = Start-Process .\BUNT.exe -ArgumentList '-NoGui' -PassThru; $null = $p.Handle; $p.WaitForExit(); $p.ExitCode
 ```
 
 `Start-Process -Wait` would also wait for the game that `-NoGui` starts. What it prints goes into a file with
-`start "" /b /wait jaxe-launcher.exe -NoGui -PreviewLaunch > plan.txt` in a command prompt, and with
-`.\jaxe-launcher.exe -NoGui -PreviewLaunch | Set-Content plan.txt` in PowerShell, where `>` writes nothing.
+`start "" /b /wait BUNT.exe -NoGui -PreviewLaunch > plan.txt` in a command prompt, and with
+`.\BUNT.exe -NoGui -PreviewLaunch | Set-Content plan.txt` in PowerShell, where `>` writes nothing.
 
 **Coding assistants.** With `-Mcp Read`, `Settings` or `Play` the program is an MCP server on standard input and output, for
 Claude Code, Codex and others. Players add it on the System page. [MCP.md](MCP.md) says what an assistant can do and see.

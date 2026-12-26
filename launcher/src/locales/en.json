@@ -876,7 +876,7 @@
   "tooldesc.Check Updates": "Look for a newer release. Your settings, saves, shader cache and logs stay.",
   "tooldesc.Compile Shaders": "Prepare known shaders before playing to reduce stutter. The game still loads the cache at startup and may compile new shaders during play.",
   "tooldesc.Copy Launch Info": "Copies your detected GPU/VRAM, active profile, resolution, upscaler, and JAXE_* switches to the clipboard for troubleshooting.",
-  "tooldesc.Create Desktop Shortcut": "Creates or restores the jaxe launcher shortcut (jaxe.lnk) on your desktop with its icon.",
+  "tooldesc.Create Desktop Shortcut": "Creates or restores the BUNT launcher shortcut (BUNT.lnk) on your desktop with its icon.",
   "tooldesc.Delete Mod": "Move one DLL or ASI file to the Recycle Bin. For community mods, use Delete on the Mods page.",
   "tooldesc.Export Bindings": "Save a portable copy of the active mouse and keyboard controls.",
   "tooldesc.Export Settings": "Save all launcher settings to a file (to keep them, move them to another PC or share them). The game folder is left out; the shader cache folder too.",

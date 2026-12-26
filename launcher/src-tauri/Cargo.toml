@@ -1,13 +1,18 @@
 [package]
 name = "jaxe-launcher"
 version = "0.1.0"
-description = "The jaxe launcher"
+description = "BUNT Launcher"
+default-run = "BUNT"
 edition = "2024"
 license = "GPL-3.0-or-later"
 publish = false
 
 # Its own workspace: the launcher is built apart from the engine, which has no use for Tauri's crates.
 [workspace]
+
+[[bin]]
+name = "BUNT"
+path = "src/main.rs"
 
 [lib]
 name = "jaxe_launcher"

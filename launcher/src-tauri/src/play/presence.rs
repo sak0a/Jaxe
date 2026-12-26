@@ -177,7 +177,7 @@ pub fn activity(state: State, since: i64, name: &str, tier: &str, version: &str)
     let mut activity = json!({
         "details": short(details),
         "state": format!("{label}  \u{b7}  Profile: {tier}"),
-        "assets": { "large_image": PICTURE, "large_text": format!("jaxe+ {version}") },
+        "assets": { "large_image": PICTURE, "large_text": format!("BUNT {version}") },
     });
     if since > 0 {
         activity["timestamps"] = json!({ "start": since });

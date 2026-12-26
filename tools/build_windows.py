@@ -86,7 +86,7 @@ def build_programs(root):
                    cwd=root, env=engine_env, check=True)
     subprocess.run(["pnpm.cmd", "tauri", "build", "--no-bundle", *target_args, "--", "--locked"],
                    cwd=launcher, env=ui_env, check=True)
-    return engine_target / triple / "release", ui_target / triple / "release/jaxe-launcher.exe"
+    return engine_target / triple / "release", ui_target / triple / "release/BUNT.exe"
 
 
 def shader_id(name):
@@ -117,9 +117,9 @@ def shaders(folder, inventory):
 def assemble(root, runtime, engine, launcher, script, archive, version):
     release = root / "release"
     replace = {
-        "jaxe-launcher.exe": launcher,
+        "BUNT.exe": launcher,
         "jaxe.ps1": script,
-        "Jaxe-Classic-Launcher.cmd": release / "Jaxe-Classic-Launcher.cmd",
+        "BUNT Classic.cmd": release / "BUNT Classic.cmd",
         "jaxe Launcher.cmd": release / "jaxe Launcher.cmd",
         "jaxe.ico": release / "jaxe.ico",
         "bin/jaxe.exe": engine / "jaxe.exe",

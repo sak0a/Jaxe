@@ -549,6 +549,8 @@ fn another_program_with_such_an_argument_is_not_a_launcher() {
     // Renamed by the player, and one of a later version with another level.
     assert!(ours(r"D:\start.exe", &["-Mcp", "read"]));
     assert!(ours("/x/jaxe-launcher", &["-mcp", "Everything"]));
+    assert!(ours("BUNT.exe", &["-mcp", "Everything"]));
+    assert!(!ours("other-bunt.exe", &["-mcp", "Everything"]));
 }
 
 #[test]

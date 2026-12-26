@@ -438,12 +438,12 @@ fn a_file_stays_when_the_other_cannot_take_its_place() {
 /// Windows does not let a program that runs be replaced or deleted, only moved.
 #[cfg(windows)]
 #[test]
-fn a_program_that_runs_is_replaced_and_taken_back() {
+fn the_running_bunt_launcher_is_replaced_and_taken_back() {
     use std::process::{Command, Stdio};
     let case = Case::new("swap-running");
-    let program = case.root.join("running.exe");
+    let program = case.root.join("BUNT.exe");
     let source = case.unpacked();
-    fs::write(source.join("running.exe"), "new program").unwrap();
+    fs::write(source.join("BUNT.exe"), "new program").unwrap();
     let shell = Path::new(&std::env::var("SystemRoot").unwrap()).join(r"System32\cmd.exe");
     let shell = fs::read(shell).unwrap();
     fs::write(&program, &shell).unwrap();

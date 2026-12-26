@@ -1,4 +1,4 @@
-# jaxe.ps1 opens jaxe-launcher.exe in place of its own window, and its own window when that one does not come up.
+# jaxe.ps1 opens BUNT.exe in place of its own window, and its own window when that one does not come up.
 # Starts the real script beside a stand-in program. Windows PowerShell 5.1.
 param([string]$Launcher = "$PSScriptRoot\..\release\jaxe.ps1")
 $ErrorActionPreference = 'Stop'
@@ -38,7 +38,7 @@ function Test-BlockedStart($source, $fixture) {
 
 $fixture = Join-Path $env:TEMP ('jaxe-handover-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($fixture)
-$program = "$fixture\jaxe-launcher.exe"
+$program = "$fixture\BUNT.exe"
 $said = "$fixture\said.txt"
 $classicSaid = "$fixture\classic.txt"
 $keep = $env:JAXE_LAUNCHER_READY, $env:STANDIN
@@ -163,17 +163,17 @@ static class StandIn { [STAThread] static int Main(string[] args) {
     Test-Start 'a failed start keeps the updater for the classic window' 'opens' $false 'waits' -Called $false
     # The file for the earlier window, which ends at once, so this waits for what the script says.
     [IO.File]::Copy("$fixture\stand-in.exe", $program, $true)
-    [IO.File]::Copy("$PSScriptRoot\..\release\Jaxe-Classic-Launcher.cmd", "$fixture\Jaxe-Classic-Launcher.cmd")
+    [IO.File]::Copy("$PSScriptRoot\..\release\BUNT Classic.cmd", "$fixture\BUNT Classic.cmd")
     Remove-Item $classicSaid, $said -ErrorAction SilentlyContinue
     $env:STANDIN = 'opens'; $env:JAXE_LAUNCHER_READY = ''
-    & "$fixture\Jaxe-Classic-Launcher.cmd"
+    & "$fixture\BUNT Classic.cmd"
     $watch = [Diagnostics.Stopwatch]::StartNew()
     while (![IO.File]::Exists($classicSaid) -and $watch.Elapsed.TotalSeconds -lt 20) { Start-Sleep -Milliseconds 100 }
-    if (![IO.File]::Exists($classicSaid) -or [IO.File]::Exists($said)) { throw 'Jaxe-Classic-Launcher.cmd: this window did not open' }
-    "PASS Jaxe-Classic-Launcher.cmd ($([int]$watch.Elapsed.TotalSeconds) s)"
+    if (![IO.File]::Exists($classicSaid) -or [IO.File]::Exists($said)) { throw 'BUNT Classic.cmd: this window did not open' }
+    "PASS BUNT Classic.cmd ($([int]$watch.Elapsed.TotalSeconds) s)"
 } finally {
     $env:JAXE_LAUNCHER_READY, $env:STANDIN = $keep
-    Get-Process jaxe-launcher -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program } | Stop-Process -Force
+    Get-Process BUNT -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program } | Stop-Process -Force
     Start-Sleep -Milliseconds 300
     Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
 }

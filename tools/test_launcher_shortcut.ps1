@@ -13,7 +13,7 @@ if ($code -eq $node.Extent.Text -or $code.Contains('GetFolderPath')) { throw 'De
 function Save-Settings { $script:saves++ }
 $fixture = Join-Path $env:TEMP ('jx-shortcut-' + [guid]::NewGuid().ToString('N'))
 $Root = Join-Path $fixture 'Jaxe test'
-$path = Join-Path $fixture 'jaxe.lnk'
+$path = Join-Path $fixture 'BUNT.lnk'
 $cmd = "$Root\jaxe Launcher.cmd"
 $exe = "$Root\jaxe Launcher.exe"
 $sh = New-Object -ComObject WScript.Shell
@@ -27,6 +27,8 @@ try {
     [void][IO.Directory]::CreateDirectory($Root)
     [IO.File]::WriteAllText($cmd, 'fixture')
     [IO.File]::WriteAllText($exe, 'inert')
+    $other = Join-Path $fixture 'jaxe.lnk'
+    [IO.File]::WriteAllText($other, 'keep')
     $s = @{}
     if (!(New-DesktopShortcut $s) -or $s.Shortcut -ne 'Made' -or $saves -ne 1) { throw 'Fresh shortcut failed' }
     Assert-Link $cmd
@@ -59,6 +61,7 @@ try {
     if (!(New-DesktopShortcut $s $true)) { throw 'Source shortcut creation failed' }
     $link = $sh.CreateShortcut($path)
     if ($link.TargetPath -notlike '*\powershell.exe' -or $link.Arguments -notmatch '\-File ') { throw 'Source checkout fallback failed' }
+    if ([IO.File]::ReadAllText($other) -ne 'keep') { throw 'Changed the other shortcut' }
     'PASS fresh, old EXE present or missing, other installation, custom arguments, deleted and manually restored shortcuts'
 } finally {
     if ((Split-Path $fixture -Parent) -eq $env:TEMP -and (Split-Path $fixture -Leaf) -match '^jx-shortcut-[a-f0-9]{32}$') {

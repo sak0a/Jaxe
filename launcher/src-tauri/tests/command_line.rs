@@ -29,12 +29,12 @@ impl Install {
             "jaxe/jaxe.ini",
             b"Shortcut=Made\r\nCrashReports=Never\r\nModMenu=Off\r\nMods=Off\r\n",
         );
-        let mut program = fs::read(env!("CARGO_BIN_EXE_jaxe-launcher")).unwrap();
+        let mut program = fs::read(env!("CARGO_BIN_EXE_BUNT")).unwrap();
         let header = u32::from_le_bytes(program[0x3c..0x40].try_into().unwrap()) as usize;
         assert_eq!(program[header..header + 4], *b"PE\0\0");
         // `Subsystem` of the optional header: 2 is a program with windows, 3 one for the console.
         program[header + 24 + 68] = 2;
-        install.put("launcher.exe", &program);
+        install.put("BUNT.exe", &program);
         install
     }
 
@@ -80,13 +80,12 @@ impl Drop for Install {
 #[test]
 fn what_it_prints_goes_where_cmd_sends_it() {
     let install = Install::new("redirect");
-    let piped = install.cmd(".\\launcher.exe -NoGui -PreviewLaunch | findstr JAXE_");
+    let piped = install.cmd(".\\BUNT.exe -NoGui -PreviewLaunch | findstr JAXE_");
     let piped = String::from_utf8_lossy(&piped.stdout).into_owned();
     assert!(piped.lines().count() > 5, "{piped:?}");
 
     // Without `/b`, `start` gives no program the file.
-    let waited =
-        install.cmd("start \"\" /b /wait .\\launcher.exe -NoGui -PreviewLaunch > plan.txt");
+    let waited = install.cmd("start \"\" /b /wait .\\BUNT.exe -NoGui -PreviewLaunch > plan.txt");
     assert!(waited.status.success(), "{waited:?}");
     let plan = fs::read_to_string(install.dir.join("plan.txt")).unwrap();
     assert!(plan.contains("JAXE_"), "{plan:?}");
@@ -96,13 +95,13 @@ fn what_it_prints_goes_where_cmd_sends_it() {
 #[test]
 fn a_wrong_level_for_assistants_is_told_in_the_console_and_on_standard_error() {
     let install = Install::new("level");
-    let wrong = install.cmd(".\\launcher.exe -Mcp x 2> why.txt");
+    let wrong = install.cmd(".\\BUNT.exe -Mcp x 2> why.txt");
     let why = fs::read_to_string(install.dir.join("why.txt")).unwrap();
     assert!(why.contains(LEVELS), "{why:?}");
     assert_eq!(wrong.status.code(), Some(2));
     assert_eq!(String::from_utf8_lossy(&wrong.stdout), "");
 
-    let shown = install.screen("start \"\" /wait .\\launcher.exe -Mcp x 2> CON");
+    let shown = install.screen("start \"\" /wait .\\BUNT.exe -Mcp x 2> CON");
     assert!(shown.contains(LEVELS), "{shown:?}");
 }
 
@@ -116,7 +115,7 @@ fn what_is_sent_to_nul_does_not_show_in_the_console() {
         ("-Mcp x 2> CON", true),
         ("-Mcp x 2> nul", false),
     ] {
-        let shown = install.screen(&format!("start \"\" /b /wait .\\launcher.exe {line}"));
+        let shown = install.screen(&format!("start \"\" /b /wait .\\BUNT.exe {line}"));
         assert_eq!(!shown.trim().is_empty(), is_seen, "{line}: {shown:?}");
     }
 }
@@ -124,7 +123,7 @@ fn what_is_sent_to_nul_does_not_show_in_the_console() {
 #[test]
 fn without_webview2_it_ends_at_once_when_another_launcher_waits_for_it() {
     let install = Install::new("webview");
-    let mut program = Command::new(install.dir.join("launcher.exe"))
+    let mut program = Command::new(install.dir.join("BUNT.exe"))
         .current_dir(&install.dir)
         .env("JAXE_LAUNCHER_ROOT", install.dir.join("jaxe"))
         .env("LOCALAPPDATA", install.dir.join("local"))

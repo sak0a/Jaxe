@@ -2,7 +2,7 @@
 
 An assistant such as Claude Code or Codex can look at jaxe on this PC, change its settings and start the game, if you
 allow it. The launcher is then a server for the [Model Context Protocol](https://modelcontextprotocol.io) (MCP): the
-assistant's program starts `jaxe-launcher.exe -Mcp <level>` and talks to it over standard input and output. There is no
+assistant's program starts `BUNT.exe -Mcp <level>` and talks to it over standard input and output. There is no
 window, no open port and no connection of the server's own to the internet. The launcher's window need not be open. An
 open one shows what an assistant changed.
 
@@ -16,11 +16,14 @@ name, it asks first. After you moved the jaxe folder, choose *Update*.
 ## Add it by hand
 
 *Add it by hand* on the same card has what to type or paste, with this install's path and the level you picked, and a
-button to copy each. In a terminal, Command Prompt or PowerShell:
+button to copy each. In the examples below, replace `BUNT.exe` with the full path to the executable from that card.
+Use **Update** for an existing entry that still names the previous executable.
+
+In a terminal, Command Prompt or PowerShell:
 
 ```
-claude mcp add --scope user jaxe "--" "C:\Games\jaxe\jaxe-launcher.exe" -Mcp Read
-codex mcp add jaxe "--" "C:\Games\jaxe\jaxe-launcher.exe" -Mcp Read
+claude mcp add --scope user jaxe "--" "BUNT.exe" -Mcp Read
+codex mcp add jaxe "--" "BUNT.exe" -Mcp Read
 ```
 
 The quotes around `--` are for PowerShell, which takes a bare one away from commands that npm installed. The card leaves
@@ -30,7 +33,7 @@ file yourself: `.claude.json` in your user folder takes the entry under [Other c
 
 ```toml
 [mcp_servers.jaxe]
-command = 'C:\Games\jaxe\jaxe-launcher.exe'
+command = 'BUNT.exe'
 args = ["-Mcp", "Read"]
 ```
 
@@ -70,7 +73,7 @@ as `servers`, or ask for the command and the arguments one by one:
   "mcpServers": {
     "jaxe": {
       "type": "stdio",
-      "command": "C:\\Games\\jaxe\\jaxe-launcher.exe",
+      "command": "BUNT.exe",
       "args": ["-Mcp", "Read"]
     }
   }
@@ -80,7 +83,7 @@ as `servers`, or ask for the command and the arguments one by one:
 The launcher has to be in the jaxe folder. Protocol versions 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26 and
 2024-11-05 work.
 
-To look at it yourself: `npx @modelcontextprotocol/inspector --cli C:\Games\jaxe\jaxe-launcher.exe -Mcp Read --method
+To look at it yourself: `npx @modelcontextprotocol/inspector --cli BUNT.exe -Mcp Read --method
 tools/list`. A missing or unknown level ends the program with exit code 2 and a line on standard error.
 
 ## For developers

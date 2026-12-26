@@ -123,7 +123,7 @@ pub fn run() -> ExitCode {
             let install = if preview { None } else { Install::find() };
             let title = install
                 .as_ref()
-                .map_or_else(|| "jaxe+".to_owned(), |i| format!("jaxe+ {}", i.version()));
+                .map_or_else(|| "BUNT".to_owned(), |i| format!("BUNT {}", i.version()));
             let theme = install
                 .as_ref()
                 .and_then(|i| std::fs::read(i.ini()).ok())
