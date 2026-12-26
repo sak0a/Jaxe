@@ -17,6 +17,8 @@ EXIT = {"TIMING_CLEAR": 0, "REGRESSION": 1, "INVALID": 2, "REVIEW": 3}
 # Relative deterioration in percent. Hitches use extra events per minute.
 LIMITS = {"fps": 3, "p95_ms": 8, "p99_ms": 12, "p999_ms": 15}
 HITCHES = {"h50": 3, "h100": 0.5, "h500": 0}
+# Tail figures also reported over all scored intervals of an arm. No limit applies to them.
+POOLED = ("p99_ms", "p999_ms", "max_ms")
 COLUMNS = {
     "unix_ms",
     "present_us",
@@ -140,7 +142,30 @@ def metrics(samples):
     return result
 
 
-def score(text, start, end):
+def cadence(samples):
+    """Measure 60 Hz consistency in one scored run, before sorting or pooling intervals."""
+    require(len(samples) >= 60, "need 60 intervals for a rolling window")
+    over = streak = longest = window = worst = 0
+    for i, us in enumerate(samples):
+        if us * 60 > 1_000_000:
+            over += 1
+            streak += 1
+            longest = max(longest, streak)
+        else:
+            streak = 0
+        window += us
+        if i >= 60:
+            window -= samples[i - 60]
+        if i >= 59:
+            worst = max(worst, window)
+    return {
+        "over_60hz_frames": over,
+        "longest_over_60hz_frames": longest,
+        "worst_60_frames_ms": worst / 1000,
+    }
+
+
+def score(text, start, end, kept=None):
     rows = csv.DictReader(io.StringIO(text), strict=True)
     fields = rows.fieldnames or []
     require(
@@ -191,6 +216,7 @@ def score(text, start, end):
         "unavailable VRAM or dropped-draw telemetry",
     )
     result.update(
+        **cadence(samples),
         vram_peak_mib=max(usage),
         vram_median_mib=median(usage),
         min_headroom_mib=min(b - u for u, b in zip(usage, budgets)),
@@ -201,6 +227,8 @@ def score(text, start, end):
         shader_misses=new_misses,
         pipelines_peak=making,
     )
+    if kept is not None:
+        kept.extend(samples)
     return result
 
 
@@ -378,7 +406,7 @@ def activity_log(folder, hashes, window=None):
     return found[0] if found else activation("")
 
 
-def load_run(folder):
+def load_run(folder, kept=None):
     hashes = {}
     cli = (folder / "profile.txt").is_file()
     require(not (cli and list(folder.glob("settings*.txt"))), "ambiguous settings files")
@@ -393,7 +421,7 @@ def load_run(folder):
         "recorded route differs from effective settings",
     )
     perf_dir = folder / "logs" if cli and (folder / "logs").is_dir() else folder
-    result = score(read_one(perf_dir, "perf*.csv", hashes), start, end)
+    result = score(read_one(perf_dir, "perf*.csv", hashes), start, end, kept)
     work = activity_log(folder, hashes, (start, end))
     blockers = [
         key
@@ -497,17 +525,37 @@ def assess(runs):
     return {"status": status, "failures": failures, "review": review, "summary": summary, "runs": runs}
 
 
+def pool(intervals):
+    """Tails over every scored interval of an arm, and of each ABBA block. Reported only."""
+    order = ORDER[:len(intervals)]
+    arms = [[intervals[k] for k in order if k.startswith(side)] for side in "AB"]
+
+    def tails(runs):
+        return metrics([t for run in runs for t in run])
+
+    whole = [tails(arm) for arm in arms]
+    blocks = [[tails(arm[i : i + 2]) for arm in arms] for i in range(0, len(arms[0]), 2)]
+    result = {"frames": {side: x["frames"] for side, x in zip("AB", whole)}}
+    for key in POOLED:
+        a, b = [x[key] for x in whole]
+        result[key] = {"A": a, "B": b, "block_deltas": [y[key] - x[key] for x, y in blocks]}
+        if key in LIMITS:
+            result[key]["loss_pct"] = 100 * (b - a) / a
+    return result
+
+
 def compare(root, variable):
     require(variable == "engine" or re.fullmatch(r"JAXE_[A-Z0-9_]+", variable), "invalid variable")
     entries = {p.name for p in root.iterdir() if p.is_dir()}
     require(
         entries in (set(ORDER), set(ORDER[:4])), "expected exactly A1,B1,B2,A2 and optionally A3,B3,B4,A4"
     )
-    configs, outputs, runs = {}, set(), {}
+    configs, outputs, runs, intervals = {}, set(), {}, {}
     last = 0
     for name in ORDER[: len(entries)]:
         try:
-            config, output, run = load_run(root / name)
+            intervals[name] = []
+            config, output, run = load_run(root / name, intervals[name])
             require(not run["blockers"], ", ".join(run["blockers"]))
             require(
                 run["start_ms"] > last and output not in outputs,
@@ -529,6 +577,7 @@ def compare(root, variable):
         route=configs["A"]["route"],
         engines={k: v["engine"] for k, v in configs.items()},
         **assess(runs),
+        pooled=pool(intervals),
     )
 
 
