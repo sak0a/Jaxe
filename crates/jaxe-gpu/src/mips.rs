@@ -2336,11 +2336,11 @@ struct Store {
     /// Bytes dropped that the system may count still: submissions started
     /// and the frame at the drop, the bytes.
     going: VecDeque<(u64, u64, u64)>,
-    /// The frame of the last look at the card's memory ([`Store::trim`]).
-    looked: u64,
-    /// The most the kept side holds ([`kept_limit`], at the last look; zero
-    /// before one).
-    limit: u64,
+    /// The first frame is numbered zero and needs a budget check too.
+    looked: Option<u64>,
+    /// No report means keep nothing. An explicit zero cap on a valid
+    /// report means unlimited (`JAXE_KEPT_MIPS_MB=0`).
+    limit: Option<u64>,
 }
 
 impl Store {
@@ -2493,34 +2493,29 @@ impl Store {
             return;
         }
         let frame = crate::frame::current();
-        if self.looked == frame {
+        if self.looked == Some(frame) {
             self.trim_to_limit(frame);
             return;
         }
-        self.looked = frame;
-        let Some(f) = crate::cardmem::figures() else {
+        let figures = crate::cardmem::figures();
+        // A ceiling based on the target, as in a fork of this layer (GPL-3.0-or-later).
+        // An explicit cap still takes precedence over automatic pressure adjustments.
+        let limit = figures.map(|f| {
+            let cap = kept_cap();
+            let limit = kept_limit(f.target(), cap);
+            if cap.is_some() {
+                limit
+            } else {
+                limit >> crate::cardmem::auto::level().saturating_sub(1)
+            }
+        });
+        self.begin_frame(frame, limit, crate::host::finished);
+        let Some(f) = figures else {
             premise(KEPT_NO_BUDGET, || {
                 "the system reports no budget for the card's memory: nothing is kept".into()
             });
-            while self.drop_oldest(frame).is_some() {}
             return;
         };
-        // A ceiling on the kept side by the target, as a fork of this layer (GPL-3.0-or-later): kept up to the
-        // card's target, a session's kept textures filled a 16 GB card where the fork's held near 6 GB.
-        let cap = kept_cap();
-        self.limit = kept_limit(f.target(), cap);
-        if cap.is_none() {
-            // Evict only reusable entries. A zero limit means unlimited.
-            self.limit >>= crate::cardmem::auto::level().saturating_sub(1);
-        }
-        if view_residency().enabled {
-            self.evict_unseen(frame);
-        }
-        self.trim_to_limit(frame);
-        let finished = crate::host::finished();
-        self.going
-            .retain(|&(started, at, _)| finished < started || frame < at + GOING_FRAMES);
-        let going: u64 = self.going.iter().map(|g| g.2).sum();
         let asked = (f.used + f.reserve()).saturating_sub(f.target());
         if asked == 0 {
             return;
@@ -2528,6 +2523,7 @@ impl Store {
         let Some([heaps, taken]) = crate::texheap::bytes() else {
             return;
         };
+        let going: u64 = self.going.iter().map(|g| g.2).sum();
         let goal = smart_trim_goal(asked, heaps, smart_trim());
         let mut free = heaps.saturating_sub(taken) + going;
         while free < goal {
@@ -2567,8 +2563,27 @@ impl Store {
         }
     }
 
+    fn begin_frame(&mut self, frame: u64, limit: Option<u64>, finished: impl FnOnce() -> u64) {
+        self.looked = Some(frame);
+        self.limit = limit;
+        if limit.is_some() && view_residency().enabled {
+            self.evict_unseen(frame);
+        }
+        self.trim_to_limit(frame);
+        // A failed budget query can itself cause many drops. Retire
+        // completed accounting records even across repeated failures.
+        // Sample completion after the drops, as on a normal frame.
+        let finished = finished();
+        self.going
+            .retain(|&(started, at, _)| finished < started || frame < at + GOING_FRAMES);
+    }
+
+    fn over_limit(&self) -> bool {
+        self.limit.is_none_or(|limit| limit > 0 && self.kept_bytes > limit)
+    }
+
     fn trim_to_limit(&mut self, frame: u64) {
-        while self.limit > 0 && self.kept_bytes > self.limit {
+        while self.over_limit() {
             if self.drop_oldest(frame).is_none() {
                 break;
             }
@@ -2611,7 +2626,7 @@ pub(crate) fn submission() {
     }
     if with_mips(|m| {
         m.store.trim();
-        m.store.looked == frame
+        m.store.looked == Some(frame)
     }) {
         TRIMMED_FRAME.store(frame, Relaxed);
     }
@@ -3965,6 +3980,29 @@ fn kept_key(since: u64, bytes: u64, smart: bool) -> (u8, u64) {
 
 #[cfg(test)]
 mod kept_limit_tests {
+    #[test]
+    fn missing_budget_expires_completed_drops_and_clears_the_previous_limit() {
+        use super::{GOING_FRAMES, Store};
+
+        let mut store = Store::default();
+        assert_ne!(store.looked, Some(0));
+        store.kept_bytes = 65536;
+        store.begin_frame(0, Some(0), || 0);
+        assert!(!store.over_limit());
+        store.going.extend([(1, 0, 64), (2, 0, 128), (1, 1, 256)]);
+        store.begin_frame(GOING_FRAMES, None, || 1);
+        assert!(store.over_limit());
+        // One submission still in flight and one slot still lingering.
+        assert_eq!(store.going, [(2, 0, 128), (1, 1, 256)]);
+        store.begin_frame(GOING_FRAMES + 1, None, || 2);
+        assert!(store.going.is_empty());
+        assert!(store.over_limit());
+        store.begin_frame(GOING_FRAMES + 2, Some(65536), || 2);
+        assert!(!store.over_limit());
+        store.kept_bytes += 1;
+        assert!(store.over_limit());
+    }
+
     #[test]
     fn the_kept_ceiling_scales_with_the_target() {
         use super::kept_limit;
